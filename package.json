@@ -1,0 +1,62 @@
+{
+  "name": "@local/dsh-session-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "New session defaults: one place for DSH new-session permission, model, reasoning and Agent Teams, plus global thinking language and one composer Persona mask button.",
+  "license": "MIT",
+  "author": "TyroKeki",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TyroKeki/dsh-session-studio.git"
+  },
+  "homepage": "https://github.com/TyroKeki/dsh-session-studio#readme",
+  "bugs": {
+    "url": "https://github.com/TyroKeki/dsh-session-studio/issues"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "personas.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "THIRD-PARTY.md",
+    "tests"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+  },
+  "scripts": {
+    "test": "node tests/static.test.mjs && node tests/persona-host.test.mjs",
+    "check": "node --check index.js && node --check client.js && node --check personas.js && node tests/static.test.mjs && node tests/persona-host.test.mjs"
+  },
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
+    }
+  }
+}
