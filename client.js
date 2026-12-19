@@ -26,7 +26,7 @@ window.__ModuleLoader__.load({
       panel: '新会话默认',
       nav: '新会话默认',
       title: '新会话默认',
-      subtitle: '把新会话的起步方式一次调好，并管理思考语言。人格面具在对话输入栏的「人格面具」按钮里切换与编辑提示词。',
+      subtitle: '把新会话的起步方式一次调好：默认工作区、权限、模型、推理等级与协作，并管理思考语言。人格面具在对话输入栏的「人格面具」按钮里切换与编辑提示词。',
       scope: '即时保存',
       maskButton: '人格面具',
       maskButtonActive: '人格面具 · {name}',
@@ -129,7 +129,37 @@ window.__ModuleLoader__.load({
       thinkingEn: 'English',
       thinkingNote: '由 dsh-thinking-lang 注入规则与提醒。选「自动」时先跟随系统语言，再跟随界面语言。使用聊天或极简模式时，该插件依赖提醒生效；完整选项在 设置 → 通用设置 → 思考语言。',
       thinkingUnavailable: '未检测到 dsh-thinking-lang，暂时无法切换真实推理语言。请在插件页安装并启用它。',
-      footerNote: '「新会话起步」只作用于之后的新会话；已经开始的对话保留原权限、模型、推理等级与协作设置。思考语言是全局设置，现有会话也会从下一轮或下次提醒起生效。人格面具在对话输入栏的「人格面具」按钮中切换与编辑提示词。工作区设置中的覆盖值（智能体协作除外）优先于这里的全局默认；当前版本如需关闭 Agent Teams，请直接使用本页的“智能体协作”。',
+      workspaceTitle: '默认工作区',
+      workspaceSubtitle: '选择新会话默认进入的工作区，也可以在这里把已有文件夹添加到 DSH，或移除不再需要的工作区登记。',
+      workspaceSource: 'DSH Workspace',
+      workspaceDefaultLabel: '新会话默认进入',
+      workspaceDefaultHint: '选定后，左侧「新会话」和新建会话快捷键会进入这个工作区；从某个工作区单独打开新会话时仍使用那个工作区。未指定时保持 DSH 原有行为。',
+      workspaceFollow: '跟随 DSH（不指定）',
+      workspaceFollowDesc: '优先当前会话所在的工作区，没有时使用最近活跃的工作区。',
+      workspaceUnavailable: '当前配置中无法使用 DSH 的 Workspace 登记服务，因此暂时不能选择、添加或移除工作区；其他默认值仍可调整。',
+      workspaceEmpty: '还没有登记的工作区。可以在下面添加一个已有文件夹。',
+      workspaceListLabel: '已登记的工作区',
+      workspaceDefaultBadge: '默认',
+      workspaceSessions: '{count} 个会话',
+      workspaceAddLabel: '添加已有文件夹',
+      workspacePathHint: '填写 Host 上已存在的文件夹完整路径。添加只会登记工作区，不会移动或复制文件；移除也不会删除文件夹或会话记录。',
+      workspacePathLabel: '工作区文件夹路径',
+      workspacePathPlaceholder: '例如 D:\\Projects\\my-app',
+      workspacePick: '选择文件夹…',
+      workspacePickUnavailable: '当前环境没有可用的文件夹选择器，请直接填写 Host 上的绝对路径。',
+      workspacePickFailed: '无法打开文件夹选择器：{message}',
+      workspaceAdd: '添加',
+      workspacePathRequired: '请先填写要添加的文件夹绝对路径。',
+      workspaceRemove: '移除',
+      workspaceRemoveAria: '移除工作区 {title}',
+      workspaceRemoveTitle: '移除工作区「{title}」？',
+      workspaceRemoveDefaultNote: '它正被选为默认工作区；移除后，新会话会改为跟随 DSH。',
+      workspaceRemoveNote: '只移除 DSH 中的工作区登记，不会删除文件夹、文件或会话记录。',
+      workspaceRemoveConfirm: '确认移除',
+      workspaceCancel: '取消',
+      workspaceActionFailed: '操作失败：{message}',
+      workspaceStatusIdle: '选择后立即生效',
+      footerNote: '「新会话起步」只作用于之后的新会话；已经开始的对话保留原权限、模型、推理等级与协作设置。默认工作区只改变未指定工作区的「新会话」操作，不会迁移正在进行的对话或应用启动时恢复的空白草稿。思考语言是全局设置，现有会话也会从下一轮或下次提醒起生效。人格面具在对话输入栏的「人格面具」按钮中切换与编辑提示词。工作区设置中的覆盖值（智能体协作除外）优先于这里的全局默认；当前版本如需关闭 Agent Teams，请直接使用本页的“智能体协作”。',
       permissionReadOnly: '仅可查看',
       permissionWorkspaceWrite: '工作区内修改',
       permissionFullAccess: '完全权限',
@@ -142,7 +172,7 @@ window.__ModuleLoader__.load({
       panel: 'New session defaults',
       nav: 'New session defaults',
       title: 'New session defaults',
-      subtitle: 'Set how new sessions start and manage thinking language. Switch and edit persona prompts from the Persona mask button in the composer.',
+      subtitle: 'Set how new sessions start — default workspace, permission, model, reasoning effort and collaboration — and manage thinking language. Switch and edit persona prompts from the Persona mask button in the composer.',
       scope: 'Saves as you go',
       maskButton: 'Persona mask',
       maskButtonActive: 'Persona mask · {name}',
@@ -244,7 +274,37 @@ window.__ModuleLoader__.load({
       thinkingEn: 'English',
       thinkingNote: 'Rules and reminders are injected by dsh-thinking-lang. Auto follows the operating-system language, then the interface language. Chat and Minimal presets rely on its reminders; full options live in Settings → General settings → Thinking language.',
       thinkingUnavailable: 'dsh-thinking-lang was not detected, so the real reasoning language cannot be switched here. Install and enable it from Plugins.',
-      footerNote: '"A new session starts with" affects future new sessions only; conversations already under way keep their permission, model, reasoning effort and collaboration mode. Thinking language is global and reaches existing sessions from the next turn or reminder. Persona masks are switched and their prompts edited from the Persona mask button in the composer. Workspace overrides (except Agent Teams) take precedence over these global defaults; in this DSH version, use the Agent collaboration control here to turn Agent Teams off.',
+      workspaceTitle: 'Default workspace',
+      workspaceSubtitle: 'Choose where new sessions open by default, add an existing folder to DSH, or remove a workspace registration you no longer need.',
+      workspaceSource: 'DSH Workspace',
+      workspaceDefaultLabel: 'New sessions open in',
+      workspaceDefaultHint: 'Once chosen, the sidebar New session button and the new-session shortcut open this workspace. Starting a new session from a specific workspace still uses that workspace. With nothing chosen, DSH keeps its original routing.',
+      workspaceFollow: 'Follow DSH (no override)',
+      workspaceFollowDesc: 'Use the current session’s workspace when there is one; otherwise use the most recently active workspace.',
+      workspaceUnavailable: 'DSH’s Workspace registry is not available in this profile, so workspaces cannot be selected, added, or removed right now. Other defaults can still be changed.',
+      workspaceEmpty: 'No workspaces are registered yet. Add an existing folder below.',
+      workspaceListLabel: 'Registered workspaces',
+      workspaceDefaultBadge: 'Default',
+      workspaceSessions: '{count} session(s)',
+      workspaceAddLabel: 'Add an existing folder',
+      workspacePathHint: 'Enter the full path of an existing folder on the Host. Adding only registers the workspace; files are not moved or copied. Removing does not delete folders or session logs.',
+      workspacePathLabel: 'Workspace folder path',
+      workspacePathPlaceholder: 'e.g. D:\\Projects\\my-app',
+      workspacePick: 'Choose folder…',
+      workspacePickUnavailable: 'No folder picker is available here. Enter an absolute path on the Host instead.',
+      workspacePickFailed: 'Could not open the folder picker: {message}',
+      workspaceAdd: 'Add',
+      workspacePathRequired: 'Enter the absolute path of the folder to add.',
+      workspaceRemove: 'Remove',
+      workspaceRemoveAria: 'Remove workspace {title}',
+      workspaceRemoveTitle: 'Remove workspace “{title}”?',
+      workspaceRemoveDefaultNote: 'It is currently the default workspace; after removal, new sessions will follow DSH again.',
+      workspaceRemoveNote: 'This only removes the DSH workspace registration. Folders, files, and session logs are kept.',
+      workspaceRemoveConfirm: 'Remove workspace',
+      workspaceCancel: 'Cancel',
+      workspaceActionFailed: 'Action failed: {message}',
+      workspaceStatusIdle: 'The choice takes effect immediately',
+      footerNote: '"A new session starts with" affects future new sessions only; conversations already under way keep their permission, model, reasoning effort and collaboration mode. The default workspace only changes unqualified New session actions; it does not move ongoing conversations or a saved blank draft restored at startup. Thinking language is global and reaches existing sessions from the next turn or reminder. Persona masks are switched and their prompts edited from the Persona mask button in the composer. Workspace overrides (except Agent Teams) take precedence over these global defaults; in this DSH version, use the Agent collaboration control here to turn Agent Teams off.',
       permissionReadOnly: 'Read only',
       permissionWorkspaceWrite: 'Workspace writes',
       permissionFullAccess: 'Full access',
@@ -260,6 +320,8 @@ window.__ModuleLoader__.load({
       'danger-full-access': 'permissionFullAccess',
       auto: 'permissionAuto',
     }
+    const CORE_SAVE_METHODS = ['save-model', 'save-permission', 'save-team']
+    const WORKSPACE_SAVE_METHODS = ['save-default-workspace', 'add-workspace', 'delete-workspace']
     function normalizeLang(raw) {
       const value = String(raw ?? '').toLowerCase()
       return value.startsWith('zh') ? 'zh' : 'en'
@@ -335,6 +397,115 @@ window.__ModuleLoader__.load({
       return body.value
     }
 
+    /* ------------------------------------------------------------------ */
+    /* default workspace routing                                           */
+    /* ------------------------------------------------------------------ */
+
+    const workspaceRouting = { defaultId: null }
+    const WORKSPACE_ROUTING_KEY = Symbol.for('session-studio.workspace-routing')
+
+    function syncWorkspaceRouting(state) {
+      if (state === null || state === undefined || typeof state !== 'object') return
+      workspaceRouting.defaultId = typeof state.defaultWorkspaceId === 'string' && state.defaultWorkspaceId !== ''
+        ? state.defaultWorkspaceId
+        : null
+    }
+
+    /**
+     * DSH deliberately picks a new session's workspace from context. The one
+     * unqualified entry point is uiWorkspace.startSession(): the sidebar's
+     * New session button and its shortcut call it without an id, while a
+     * workspace row passes its own id. Route only the unqualified form to our
+     * saved default and delegate every other call to the untouched original.
+     */
+    function installWorkspaceRouting(ctx) {
+      let disposed = false
+      let observed = null
+      let activeRecord = null
+      let timer
+      const controller = {
+        resolve() {
+          const id = workspaceRouting.defaultId
+          if (typeof id !== 'string' || id === '') return undefined
+          let items
+          try {
+            const snapshot = ctx.get('workspaces')?.list?.getSnapshot?.()
+            items = snapshot?.items
+          } catch {
+            items = undefined
+          }
+          // A workspace may be removed from DSH's own UI. Never send a new
+          // session to a cached id the live registry does not contain.
+          return Array.isArray(items) && items.some((item) => item?.workspaceId === id) ? id : undefined
+        },
+      }
+
+      const ensure = () => {
+        if (disposed) return
+        let service
+        try { service = ctx.get('uiWorkspace') } catch { return }
+        if (service === null || service === undefined || typeof service.startSession !== 'function') return
+        if (observed !== service) {
+          if (activeRecord !== null && activeRecord.controller === controller) activeRecord.controller = null
+          observed = service
+          activeRecord = null
+        }
+        let shared
+        try { shared = service[WORKSPACE_ROUTING_KEY] } catch { shared = undefined }
+        if (shared !== undefined && shared !== null && typeof shared.original === 'function') {
+          // Reuse one wrapper per service even if this plugin half hot-reloads.
+          activeRecord = shared
+          shared.controller = controller
+          return
+        }
+        const original = service.startSession
+        const record = { original, wrapper: null, controller }
+        record.wrapper = function (workspaceId, options) {
+          if (workspaceId === undefined || workspaceId === null) {
+            const active = record.controller
+            if (active !== null) {
+              let target
+              try { target = active.resolve() } catch { target = undefined }
+              if (typeof target === 'string' && target !== '') {
+                const forwarded = Array.prototype.slice.call(arguments)
+                if (forwarded.length === 0) forwarded.push(target)
+                else forwarded[0] = target
+                return original.apply(this, forwarded)
+              }
+            }
+          }
+          return original.apply(this, arguments)
+        }
+        try {
+          Object.defineProperty(service, 'startSession', {
+            value: record.wrapper,
+            writable: true,
+            configurable: true,
+            enumerable: false,
+          })
+          service[WORKSPACE_ROUTING_KEY] = record
+          activeRecord = record
+        } catch (error) {
+          console.warn('[session-studio] could not install default-workspace routing:', error)
+        }
+      }
+
+      ensure()
+      // uiWorkspace is created asynchronously after early client plugins are
+      // applied, so keep looking for its first (or HMR-replaced) instance.
+      timer = setInterval(ensure, 250)
+      void studioRequest('workspaces', {}).then((state) => {
+        if (!disposed) syncWorkspaceRouting(state)
+      }).catch((error) => {
+        console.warn('[session-studio] could not read the default workspace:', errorText(error))
+      })
+      return () => {
+        disposed = true
+        clearInterval(timer)
+        if (activeRecord !== null && activeRecord.controller === controller) activeRecord.controller = null
+      }
+    }
+
     function useStudio() {
       const [catalog, setCatalog] = useState(null)
       const [phase, setPhase] = useState('loading')
@@ -360,6 +531,7 @@ window.__ModuleLoader__.load({
         try {
           const next = await studioRequest('catalog', {})
           if (!mounted.current) return
+          syncWorkspaceRouting(next?.workspace)
           setCatalog(next)
           setPhase('ready')
           setSyncFailures(0)
@@ -409,7 +581,14 @@ window.__ModuleLoader__.load({
         try {
           const result = await studioRequest(method, payload)
           if (!mounted.current) return false
-          if (result?.catalog) setCatalog(result.catalog)
+          if (result?.catalog) {
+            setCatalog(result.catalog)
+            syncWorkspaceRouting(result.catalog.workspace)
+          }
+          if (result?.workspace) {
+            setCatalog((previous) => (previous === null ? previous : { ...previous, workspace: result.workspace }))
+            syncWorkspaceRouting(result.workspace)
+          }
           setSavedKind(method)
           setSavedApplied(Number.isFinite(result?.applied) ? result.applied : 0)
           setSyncFailures(Number.isFinite(result?.syncFailures) ? result.syncFailures : 0)
@@ -459,6 +638,16 @@ window.__ModuleLoader__.load({
         ['path', { d: 'M12 3.2a7.2 7.2 0 0 0-3.3 13.6V20l3.2-1.4c.5.1 1 .1 1.5.1a7.2 7.2 0 0 0 .1-14.4Z' }],
         ['path', { d: 'M9.2 10.4h5.6' }],
         ['path', { d: 'M9.2 13.1h3.6' }],
+      ],
+      folder: [
+        ['path', { d: 'M3.2 7.2a2 2 0 0 1 2-2h4l2 2h7.6a2 2 0 0 1 2 2v8.6a2 2 0 0 1-2 2H5.2a2 2 0 0 1-2-2V7.2Z' }],
+      ],
+      trash: [
+        ['path', { d: 'M4.5 7h15' }],
+        ['path', { d: 'M9.3 7V4.8h5.4V7' }],
+        ['path', { d: 'M6.5 7l.8 12.1h9.4L17.5 7' }],
+        ['path', { d: 'M10 10.6v5.1' }],
+        ['path', { d: 'M14 10.6v5.1' }],
       ],
       voice: [
         ['circle', { cx: 12, cy: 12, r: 8.5 }],
@@ -1418,6 +1607,216 @@ window.__ModuleLoader__.load({
     }
 
     /* ------------------------------------------------------------------ */
+    /* default workspace: choose, register an existing folder, unregister   */
+    /* ------------------------------------------------------------------ */
+
+    function WorkspaceCard({ ctx, state, studio, t, saving, savedAt, failed }) {
+      const [draftPath, setDraftPath] = useState('')
+      const [localError, setLocalError] = useState('')
+      const [pendingDeleteId, setPendingDeleteId] = useState(null)
+      const [picking, setPicking] = useState(false)
+      const available = state?.available === true
+      const items = Array.isArray(state?.items) ? state.items : []
+      const defaultId = typeof state?.defaultWorkspaceId === 'string'
+        && items.some((item) => item.id === state.defaultWorkspaceId)
+        ? state.defaultWorkspaceId
+        : ''
+      const titleCounts = new Map()
+      for (const item of items) titleCounts.set(item.title, (titleCounts.get(item.title) ?? 0) + 1)
+      const workspaceOptions = [
+        { value: '', label: t('workspaceFollow'), description: t('workspaceFollowDesc') },
+        ...items.map((item) => ({
+          value: item.id,
+          // DSH allows two workspaces to share a title. Keep the selector
+          // unambiguous by adding the full path only when that happens.
+          label: (titleCounts.get(item.title) ?? 0) > 1 ? `${item.title} · ${item.path}` : item.title,
+          ...((titleCounts.get(item.title) ?? 0) > 1 ? {} : { description: item.path }),
+        })),
+      ]
+
+      const pickDirectory = async () => {
+        if (picking || saving) return
+        let service
+        try { service = ctx.get('uiWorkspace') } catch { service = undefined }
+        if (service === undefined || service === null || typeof service.pickDirectory !== 'function') {
+          setLocalError(t('workspacePickUnavailable'))
+          return
+        }
+        setPicking(true)
+        setLocalError('')
+        try {
+          const picked = await service.pickDirectory()
+          if (typeof picked === 'string' && picked !== '') setDraftPath(picked)
+        } catch (error) {
+          setLocalError(t('workspacePickFailed', { message: errorText(error) }))
+        } finally {
+          setPicking(false)
+        }
+      }
+
+      const submitAdd = async () => {
+        if (saving || picking) return
+        const path = draftPath.trim()
+        if (path === '') {
+          setLocalError(t('workspacePathRequired'))
+          return
+        }
+        setLocalError('')
+        const ok = await studio.save('add-workspace', { path })
+        if (ok) {
+          setDraftPath('')
+          setPendingDeleteId(null)
+        }
+      }
+
+      const confirmDelete = async (id) => {
+        if (saving) return
+        setLocalError('')
+        const ok = await studio.save('delete-workspace', { id })
+        if (ok) setPendingDeleteId(null)
+      }
+
+      const controls = !available
+        ? h('div', { className: 'ss-unavailable ss-ws-unavailable' },
+          h('span', { className: 'ss-unavailable-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'info', size: 18 })),
+          h('span', null, t('workspaceUnavailable')),
+        )
+        : h(React.Fragment, null,
+          h('div', { className: 'ss-fields' },
+            h(Field, {
+              label: t('workspaceDefaultLabel'),
+              hint: t('workspaceDefaultHint'),
+              control: h(MenuSelect, {
+                label: t('workspaceDefaultLabel'),
+                value: defaultId,
+                options: workspaceOptions,
+                placeholder: t('workspaceFollow'),
+                disabled: saving || items.length === 0,
+                onChange: (value) => { void studio.save('save-default-workspace', { id: value === '' ? null : value }) },
+                t,
+                width: 360,
+              }),
+            }),
+          ),
+          h('div', { className: 'ss-ws-body' },
+            h('div', { className: 'ss-ws-section-head' },
+              h('div', { className: 'ss-ws-section-title' }, t('workspaceListLabel')),
+            ),
+            items.length === 0
+              ? h('div', { className: 'ss-ws-empty' }, t('workspaceEmpty'))
+              : h('ul', { className: 'ss-ws-list', 'aria-label': t('workspaceListLabel') },
+                items.map((item) => {
+                  const isDefault = item.id === defaultId
+                  const pending = pendingDeleteId === item.id
+                  const removeLabel = t('workspaceRemoveAria', { title: item.title })
+                  return h('li', { key: item.id, className: `ss-ws-item${isDefault ? ' is-default' : ''}` },
+                    h('div', { className: 'ss-ws-row' },
+                      h('span', { className: 'ss-ws-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'folder', size: 17 })),
+                      h('div', { className: 'ss-ws-text' },
+                        h('div', { className: 'ss-ws-name-line' },
+                          h('span', { className: 'ss-ws-name' }, item.title),
+                          isDefault ? h('span', { className: 'ss-ws-badge' }, t('workspaceDefaultBadge')) : null,
+                          typeof item.sessionCount === 'number'
+                            ? h('span', { className: 'ss-ws-sessions' }, t('workspaceSessions', { count: item.sessionCount }))
+                            : null,
+                        ),
+                        h('div', { className: 'ss-ws-path', title: item.path }, item.path),
+                      ),
+                      h('button', {
+                        type: 'button',
+                        className: 'ss-ws-remove',
+                        'aria-label': removeLabel,
+                        title: removeLabel,
+                        disabled: saving || picking || pending,
+                        onClick: () => {
+                          setLocalError('')
+                          setPendingDeleteId(pending ? null : item.id)
+                        },
+                      }, h(Glyph, { name: 'trash', size: 14 }), h('span', null, t('workspaceRemove'))),
+                    ),
+                    pending ? h('div', { className: 'ss-ws-confirm' },
+                      h('div', { className: 'ss-ws-confirm-text', role: 'status' },
+                        h('div', { className: 'ss-ws-confirm-title' }, t('workspaceRemoveTitle', { title: item.title })),
+                        isDefault
+                          ? h('div', { className: 'ss-ws-confirm-line' }, t('workspaceRemoveDefaultNote'))
+                          : null,
+                        h('div', { className: 'ss-ws-confirm-line' }, t('workspaceRemoveNote')),
+                      ),
+                      h('div', { className: 'ss-ws-confirm-actions' },
+                        h('button', {
+                          type: 'button',
+                          className: 'ss-btn ss-btn--small',
+                          disabled: saving,
+                          onClick: () => setPendingDeleteId(null),
+                        }, t('workspaceCancel')),
+                        h('button', {
+                          type: 'button',
+                          className: 'ss-btn ss-btn--small ss-btn--danger ss-ws-confirm-delete',
+                          disabled: saving,
+                          onClick: () => { void confirmDelete(item.id) },
+                        }, saving ? h(Spinner, { size: 11 }) : h(Glyph, { name: 'trash', size: 13 }),
+                        h('span', null, t('workspaceRemoveConfirm'))),
+                      ),
+                    ) : null,
+                  )
+                }),
+              ),
+            h('div', { className: 'ss-ws-add-block' },
+              h('div', { className: 'ss-ws-section-title' }, t('workspaceAddLabel')),
+              h('div', { className: 'ss-ws-add-hint' }, t('workspacePathHint')),
+              h('form', {
+                className: 'ss-ws-add',
+                onSubmit: (event) => { event.preventDefault(); void submitAdd() },
+              },
+                h('input', {
+                  type: 'text',
+                  className: 'ss-ws-input',
+                  value: draftPath,
+                  placeholder: t('workspacePathPlaceholder'),
+                  'aria-label': t('workspacePathLabel'),
+                  autoComplete: 'off',
+                  spellCheck: false,
+                  disabled: saving || picking,
+                  onChange: (event) => { setDraftPath(event.target.value); setLocalError('') },
+                }),
+                h('button', {
+                  type: 'button',
+                  className: 'ss-btn ss-ws-pick',
+                  disabled: saving || picking,
+                  title: t('workspacePick'),
+                  onClick: () => { void pickDirectory() },
+                }, picking ? h(Spinner, { size: 12 }) : h(Glyph, { name: 'folder', size: 14 }), h('span', null, t('workspacePick'))),
+                h('button', {
+                  type: 'submit',
+                  className: 'ss-btn ss-ws-add-btn',
+                  disabled: saving || picking || draftPath.trim() === '',
+                }, h(Glyph, { name: 'plus', size: 14 }), h('span', null, t('workspaceAdd'))),
+              ),
+              localError !== '' ? h('div', { className: 'ss-ws-local-error', role: 'alert' },
+                h(Glyph, { name: 'alert', size: 14 }), h('span', null, localError)) : null,
+            ),
+          ),
+        )
+
+      return h('section', { className: 'ss-card ss-ws-card' },
+        h(CardHead, { icon: 'folder', title: t('workspaceTitle'), subtitle: t('workspaceSubtitle'), source: t('workspaceSource') }),
+        controls,
+        available ? h(React.Fragment, null,
+          failed ? h('div', { className: 'ss-card-error' },
+            h(Banner, {
+              tone: 'error',
+              icon: 'alert',
+              action: h('button', { type: 'button', className: 'ss-btn ss-btn--small', onClick: () => { void studio.retry() } }, t('retry')),
+            }, t('workspaceActionFailed', { message: studio.saveError })),
+          ) : null,
+          h('div', { className: 'ss-card-foot' },
+            h(StatusLine, { saving, savedAt, idle: t('workspaceStatusIdle'), t }),
+          ),
+        ) : null,
+      )
+    }
+
+    /* ------------------------------------------------------------------ */
     /* the page                                                            */
     /* ------------------------------------------------------------------ */
 
@@ -1432,6 +1831,7 @@ window.__ModuleLoader__.load({
       const permissionState = catalog?.permission ?? { options: [], current: null, available: false }
       const teamState = catalog?.team ?? { available: false, current: false }
       const thinkingState = catalog?.thinking ?? { available: false, language: 'auto' }
+      const workspaceState = catalog?.workspace ?? { available: false, items: [], defaultWorkspaceId: null }
 
       const flatModels = useMemo(() => flattenModels(modelState.groups), [modelState.groups])
       const modelUnavailable = modelState.available !== true || flatModels.length === 0
@@ -1507,13 +1907,16 @@ window.__ModuleLoader__.load({
       const onThinking = (value) => { void studio.save('save-thinking', { language: value }) }
 
       const studioSaving = studio.savingKind !== null
-      const coreSaving = studio.savingKind !== null && studio.savingKind !== 'save-thinking'
+      const coreSaving = CORE_SAVE_METHODS.includes(studio.savingKind)
+      const workspaceSaving = WORKSPACE_SAVE_METHODS.includes(studio.savingKind)
       const thinkingSaving = studio.savingKind === 'save-thinking'
-      const coreSavedAt = studio.savedKind !== null && studio.savedKind !== 'save-thinking' ? studio.savedAt : 0
+      const coreSavedAt = CORE_SAVE_METHODS.includes(studio.savedKind) ? studio.savedAt : 0
+      const workspaceSavedAt = WORKSPACE_SAVE_METHODS.includes(studio.savedKind) ? studio.savedAt : 0
       const thinkingSavedAt = studio.savedKind === 'save-thinking' ? studio.savedAt : 0
-      const coreSavedApplied = studio.savedKind !== null && studio.savedKind !== 'save-thinking' ? studio.savedApplied : 0
+      const coreSavedApplied = CORE_SAVE_METHODS.includes(studio.savedKind) ? studio.savedApplied : 0
       const failedMethod = studio.failedAttempt?.method ?? null
-      const coreFailed = studio.saveError !== '' && failedMethod !== null && failedMethod !== 'save-thinking'
+      const coreFailed = studio.saveError !== '' && CORE_SAVE_METHODS.includes(failedMethod)
+      const workspaceFailed = studio.saveError !== '' && WORKSPACE_SAVE_METHODS.includes(failedMethod)
       const thinkingFailed = studio.saveError !== '' && failedMethod === 'save-thinking'
       const refreshBanner = studio.loadError !== '' && catalog !== null
 
@@ -1639,6 +2042,16 @@ window.__ModuleLoader__.load({
           ),
         )
 
+        const workspaceCard = h(WorkspaceCard, {
+          ctx,
+          state: workspaceState,
+          studio,
+          t,
+          saving: workspaceSaving,
+          savedAt: workspaceSavedAt,
+          failed: workspaceFailed,
+        })
+
         const thinkingCard = h('section', { className: 'ss-card' },
           h(CardHead, { icon: 'thinking', title: t('thinkingTitle'), subtitle: t('thinkingSubtitle'), source: t('thinkingSource') }),
           thinkingState.available !== true
@@ -1692,6 +2105,7 @@ window.__ModuleLoader__.load({
           }, t('syncPartial', { count: studio.syncFailures })) : null,
           refreshBanner ? h(Banner, { tone: 'warn', icon: 'alert' }, t('refreshFailed', { message: studio.loadError })) : null,
           coreCard,
+          workspaceCard,
           thinkingCard,
           h('div', { className: 'ss-footer-note' },
             h('span', { className: 'ss-footer-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'info', size: 14 })),
@@ -1788,6 +2202,42 @@ window.__ModuleLoader__.load({
 .ss-note{display:flex;align-items:flex-start;gap:8px;margin:0 20px 12px;padding:9px 11px;border-radius:9px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.58}
 .ss-note-icon{flex:none;display:inline-flex;margin-top:2px}
 .ss-note--warn{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-primary)}
+.ss-ws-body{padding:0 20px 12px}
+.ss-ws-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 8px;border-top:1px solid var(--dsw-alias-border-l1)}
+.ss-ws-section-title{font-size:12.5px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-secondary);letter-spacing:.01em}
+.ss-ws-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ss-ws-item{border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-base);overflow:hidden}
+.ss-ws-item.is-default{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 36%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 5%,var(--dsw-alias-bg-base))}
+.ss-ws-row{display:flex;align-items:flex-start;gap:10px;padding:10px 10px 10px 12px}
+.ss-ws-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}
+.ss-ws-item.is-default .ss-ws-icon{color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-1))}
+.ss-ws-text{flex:1;min-width:0;padding-top:2px}
+.ss-ws-name-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ss-ws-name{font-size:13px;font-weight:600;line-height:20px;overflow-wrap:anywhere}
+.ss-ws-badge{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-1));font-size:10.5px;font-weight:500;line-height:1;white-space:nowrap}
+.ss-ws-sessions{color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:18px;white-space:nowrap}
+.ss-ws-path{margin-top:2px;color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:1.55;overflow-wrap:anywhere;word-break:break-word;user-select:text}
+.ss-ws-remove{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;line-height:1.2;cursor:pointer}
+.ss-ws-remove:hover:not(:disabled){color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 9%,transparent)}
+.ss-ws-remove:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.ss-ws-remove:disabled{opacity:.5;cursor:default}
+.ss-ws-confirm{padding:10px 12px 12px;border-top:1px solid color-mix(in srgb,var(--dsw-alias-state-error-primary) 22%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 6%,var(--dsw-alias-bg-layer-1))}
+.ss-ws-confirm-title{font-size:12.5px;font-weight:600;line-height:1.55;overflow-wrap:anywhere}
+.ss-ws-confirm-line{margin-top:3px;font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-secondary)}
+.ss-ws-confirm-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ss-ws-empty{padding:12px;border-radius:10px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.6}
+.ss-ws-add-block{margin-top:14px;padding-top:12px;border-top:1px solid var(--dsw-alias-border-l1)}
+.ss-ws-add-hint{margin:2px 0 9px;color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:1.55}
+.ss-ws-add{display:flex;flex-wrap:wrap;gap:7px;align-items:stretch}
+.ss-ws-input{flex:1 1 250px;min-width:0;height:34px;padding:0 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;line-height:20px}
+.ss-ws-input::placeholder{color:var(--dsw-alias-label-secondary);opacity:.8}
+.ss-ws-input:focus{outline:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,transparent);outline-offset:1px;border-color:var(--dsw-alias-brand-primary)}
+.ss-ws-input:disabled{opacity:.55}
+.ss-ws-pick,.ss-ws-add-btn{flex:none;white-space:nowrap}
+.ss-ws-add-btn{color:var(--dsw-alias-bg-base);background:var(--dsw-alias-brand-primary);border-color:transparent}
+.ss-ws-add-btn:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 86%,var(--dsw-alias-bg-base))}
+.ss-ws-local-error{display:flex;align-items:flex-start;gap:7px;margin-top:8px;color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.ss-unavailable.ss-ws-unavailable{margin-top:2px}
 .ss-card-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 20px 13px;border-top:1px solid var(--dsw-alias-border-l1);font-size:12px}
 .ss-status{display:inline-flex;align-items:center;gap:6px;color:var(--dsw-alias-label-secondary);line-height:1.5;min-width:0}
 .ss-status--busy{color:var(--dsw-alias-label-secondary)}
@@ -1915,6 +2365,7 @@ window.__ModuleLoader__.load({
   .ss-title{font-size:20px;line-height:28px}
   .ss-card-head{padding:16px 16px 8px;flex-wrap:wrap;gap:8px}
   .ss-fields{padding-left:16px;padding-right:16px}
+  .ss-ws-body{padding-left:16px;padding-right:16px}
   .ss-field{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0;align-items:start}
   .ss-field-control{justify-content:flex-start}
   .ss-field-control>*{max-width:none}
@@ -1955,6 +2406,8 @@ window.__ModuleLoader__.load({
           document.head.appendChild(tag)
           return () => tag.remove()
         }, 'session-studio: styles')
+
+        ctx.effect(() => installWorkspaceRouting(ctx), 'session-studio: default workspace routing')
 
         const label = (key) => {
           try { return ctx.locale.bind(NS)(key) } catch { return tr('zh', key) }

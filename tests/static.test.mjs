@@ -5,7 +5,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const read = (relative) => fs.readFileSync(path.join(ROOT, relative), 'utf8')
+const read = (relative) => fs.readFileSync(path.join(ROOT, relative), 'utf8').replace(/\r\n?/g, '\n')
 const exists = (relative) => fs.existsSync(path.join(ROOT, relative))
 const pkg = JSON.parse(read('package.json'))
 const client = read('client.js')
@@ -115,12 +115,20 @@ test('client uses theme tokens and no host internals or raw colors', () => {
 
 test('host routes and client calls line up', () => {
   const hostRoutes = [...host.matchAll(/\{ method: '([^']+)', path: `/g)].map((match) => match[1])
-  assert.deepEqual(hostRoutes.sort(), ['apply', 'catalog', 'delete-mask', 'persona', 'save-mask', 'save-model', 'save-permission', 'save-persona', 'save-team', 'save-thinking'])
+  assert.deepEqual(hostRoutes.sort(), [
+    'add-workspace', 'apply', 'catalog', 'delete-mask', 'delete-workspace', 'persona',
+    'save-default-workspace', 'save-mask', 'save-model', 'save-permission', 'save-persona',
+    'save-team', 'save-thinking', 'workspaces',
+  ])
   const called = [...new Set([
     ...[...client.matchAll(/studioRequest\('([^']+)'/g)].map((match) => match[1]),
     ...[...client.matchAll(/studio\.save\('([^']+)'/g)].map((match) => match[1]),
   ])].sort()
-  assert.deepEqual(called, ['apply', 'catalog', 'delete-mask', 'persona', 'save-mask', 'save-model', 'save-permission', 'save-persona', 'save-team', 'save-thinking'])
+  assert.deepEqual(called, [
+    'add-workspace', 'apply', 'catalog', 'delete-mask', 'delete-workspace', 'persona',
+    'save-default-workspace', 'save-mask', 'save-model', 'save-permission', 'save-persona',
+    'save-team', 'save-thinking', 'workspaces',
+  ])
   for (const method of hostRoutes) {
     assert.ok(client.includes(`'save-${method.replace(/^save-/, '')}'`) || called.includes(method))
   }

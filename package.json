@@ -1,8 +1,8 @@
 {
   "name": "@local/dsh-session-studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "New session defaults: one place for DSH new-session permission, model, reasoning and Agent Teams, plus global thinking language and one composer Persona mask button.",
+  "description": "New session defaults: default workspace, permission, model, reasoning and Agent Teams, plus global thinking language and one composer Persona mask button.",
   "license": "MIT",
   "author": "TyroKeki",
   "repository": {
@@ -38,8 +38,8 @@
     "dsh": ">=0.3.0-rc.2 <0.4.0-0"
   },
   "scripts": {
-    "test": "node tests/static.test.mjs && node tests/persona-host.test.mjs",
-    "check": "node --check index.js && node --check client.js && node --check personas.js && node tests/static.test.mjs && node tests/persona-host.test.mjs"
+    "test": "node tests/static.test.mjs && node tests/persona-host.test.mjs && node tests/workspace-host.test.mjs && node tests/workspace-routing.test.mjs",
+    "check": "node --check index.js && node --check client.js && node --check personas.js && node tests/static.test.mjs && node tests/persona-host.test.mjs && node tests/workspace-host.test.mjs && node tests/workspace-routing.test.mjs"
   },
   "dsh": {
     "engines": {

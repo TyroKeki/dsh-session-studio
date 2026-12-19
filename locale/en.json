@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "New session defaults",
-    "description": "Set permissions, model, reasoning effort and Agent Teams for new DSH sessions, and manage global thinking language. Persona is reduced to one Persona mask button in the composer: choose 大肥鱼 (the popular big fish), 猫娘, or hide the mask. Reuses DSH's own default-model, permission and Agent Teams services plus dsh-thinking-lang. Changes save immediately: permission, model, effort and collaboration affect new sessions only, while thinking language reaches existing sessions from the next turn."
+    "description": "Choose the default workspace plus the permissions, model, reasoning effort and Agent Teams for new DSH sessions; add an existing folder as a workspace or remove a workspace registration. With the optional dsh-thinking-lang plugin, also manage global thinking language. Persona is reduced to one Persona mask button in the composer: choose 大肥鱼 (the popular big fish), 猫娘, or hide the mask. Reuses DSH's own workspace, default-model, permission and Agent Teams services. Default workspace choices save immediately; adding or removing only changes the DSH registration and keeps folders and session logs."
   }
 }

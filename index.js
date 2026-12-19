@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 import {
   BUILTIN_EDITABLE_IDS,
   DEFAULT_PERSONA_ID,
@@ -37,12 +37,18 @@ const PERSONA_SECTION = 'session-studio:persona'
 const PERSONA_SOURCE_KIND = 'plugin:session-studio'
 const PERSONA_STORE_VERSION = 1
 const MASK_STORE_VERSION = 1
+const WORKSPACE_STORE_VERSION = 1
+const WORKSPACE_PATH_LIMIT = 4096
 const ROUTES = [
   { method: 'catalog', path: `${API_PREFIX}/catalog` },
   { method: 'save-model', path: `${API_PREFIX}/save-model` },
   { method: 'save-permission', path: `${API_PREFIX}/save-permission` },
   { method: 'save-team', path: `${API_PREFIX}/save-team` },
   { method: 'save-thinking', path: `${API_PREFIX}/save-thinking` },
+  { method: 'workspaces', path: `${API_PREFIX}/workspaces` },
+  { method: 'save-default-workspace', path: `${API_PREFIX}/save-default-workspace` },
+  { method: 'add-workspace', path: `${API_PREFIX}/add-workspace` },
+  { method: 'delete-workspace', path: `${API_PREFIX}/delete-workspace` },
   { method: 'apply', path: `${API_PREFIX}/apply` },
   { method: 'persona', path: `${API_PREFIX}/persona` },
   { method: 'save-persona', path: `${API_PREFIX}/save-persona` },
@@ -105,6 +111,8 @@ export function apply(ctx) {
   let personaId = loadPersonaId()
   let personaWriteChain = Promise.resolve()
   let maskWriteChain = Promise.resolve()
+  let defaultWorkspaceId = loadDefaultWorkspaceId()
+  let workspaceWriteChain = Promise.resolve()
 
   /* ------------------------------------------------------------------ */
   /* persona masks: built-in defaults, user overrides, custom masks      */
@@ -120,6 +128,12 @@ export function apply(ctx) {
     const home = process.env.DSH_HOME?.trim()
     const base = home !== undefined && home !== '' ? resolve(home) : join(homedir(), '.dsh')
     return join(base, 'storages', 'session-studio', 'masks.json')
+  }
+
+  function workspaceStoreFile() {
+    const home = process.env.DSH_HOME?.trim()
+    const base = home !== undefined && home !== '' ? resolve(home) : join(homedir(), '.dsh')
+    return join(base, 'storages', 'session-studio', 'workspace.json')
   }
 
   function codePointLength(text) {
@@ -329,6 +343,150 @@ export function apply(ctx) {
       await rename(temporary, file)
     })
     await maskWriteChain
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* workspaces: DSH owns the registry; we remember one default choice   */
+  /* ------------------------------------------------------------------ */
+
+  function loadDefaultWorkspaceId() {
+    try {
+      const raw = JSON.parse(readFileSync(workspaceStoreFile(), 'utf8'))
+      return typeof raw?.defaultWorkspaceId === 'string' && raw.defaultWorkspaceId.trim() !== ''
+        ? raw.defaultWorkspaceId
+        : null
+    } catch {
+      // Missing or unreadable store: follow DSH's own new-session routing.
+      return null
+    }
+  }
+
+  async function persistDefaultWorkspaceQueued(id) {
+    workspaceWriteChain = workspaceWriteChain.catch(() => {}).then(async () => {
+      const file = workspaceStoreFile()
+      await mkdir(resolve(file, '..'), { recursive: true })
+      const temporary = `${file}.${process.pid}.${Date.now()}.tmp`
+      const data = { version: WORKSPACE_STORE_VERSION, defaultWorkspaceId: id }
+      await writeFile(temporary, JSON.stringify(data, null, 2) + '\n', 'utf8')
+      await rename(temporary, file)
+    })
+    await workspaceWriteChain
+  }
+
+  function workspaceRegistryService() {
+    const registry = ctx.get('workspaceRegistry')
+    return registry !== undefined && registry !== null && typeof registry.list === 'function'
+      ? registry
+      : undefined
+  }
+
+  function workspaceState() {
+    const registry = workspaceRegistryService()
+    if (registry === undefined) return { available: false, items: [], defaultWorkspaceId: null }
+    try {
+      const items = registry.list()
+        .filter((workspace) => workspace !== null && workspace !== undefined && typeof workspace.id === 'string')
+        .map((workspace) => ({
+          id: workspace.id,
+          title: typeof workspace.title === 'string' && workspace.title.trim() !== '' ? workspace.title : workspace.id,
+          path: typeof workspace.path === 'string' ? workspace.path : '',
+          sessionCount: Array.isArray(workspace.sessionIds) ? workspace.sessionIds.length : 0,
+        }))
+      const selected = typeof defaultWorkspaceId === 'string' && items.some((item) => item.id === defaultWorkspaceId)
+        ? defaultWorkspaceId
+        : null
+      return { available: true, items, defaultWorkspaceId: selected }
+    } catch (error) {
+      logger.warn?.(`session-studio: could not read the workspace registry: ${String(error)}`)
+      return { available: false, items: [], defaultWorkspaceId: null }
+    }
+  }
+
+  async function saveDefaultWorkspace(payload) {
+    if (!Object.prototype.hasOwnProperty.call(payload ?? {}, 'id')) {
+      throw new StudioError('id is required: a workspace id, or null to follow DSH', 400, 'bad-default-workspace')
+    }
+    const requested = payload.id
+    let next = null
+    if (requested !== null) {
+      if (typeof requested !== 'string' || requested.trim() === '' || requested.length > 200) {
+        throw new StudioError('The default workspace id must be a non-empty string or null', 400, 'bad-default-workspace')
+      }
+      const state = workspaceState()
+      if (!state.available) {
+        throw new StudioError('The Workspace registry is unavailable in this profile', 503, 'workspace-service-unavailable')
+      }
+      if (!state.items.some((item) => item.id === requested)) {
+        throw new StudioError(`Unknown workspace: "${requested}"`, 404, 'unknown-workspace')
+      }
+      next = requested
+    }
+    await persistDefaultWorkspaceQueued(next)
+    defaultWorkspaceId = next
+    return { workspace: workspaceState() }
+  }
+
+  async function addWorkspace(payload) {
+    if (typeof payload?.path !== 'string') {
+      throw new StudioError('path must be a string', 400, 'bad-workspace-path')
+    }
+    const requested = payload.path.trim()
+    if (requested === '' || requested.length > WORKSPACE_PATH_LIMIT || requested.includes('\0')) {
+      throw new StudioError(`Workspace path must be a non-empty absolute path of at most ${WORKSPACE_PATH_LIMIT} characters`, 400, 'bad-workspace-path')
+    }
+    if (!isAbsolute(requested)) {
+      throw new StudioError('Workspace path must be absolute and point to an existing directory on the Host', 400, 'bad-workspace-path')
+    }
+    const registry = workspaceRegistryService()
+    if (registry === undefined || typeof registry.create !== 'function') {
+      throw new StudioError('The Workspace registry is unavailable in this profile', 503, 'workspace-service-unavailable')
+    }
+    try {
+      // Only register an existing Host directory. The registry canonicalizes
+      // the path and reuses an existing record for the same directory.
+      const existing = typeof registry.resolveByPath === 'function'
+        ? await registry.resolveByPath(requested)
+        : undefined
+      if (existing !== undefined) {
+        return { workspace: workspaceState(), created: false, addedId: existing.id }
+      }
+      const created = await registry.create(requested)
+      return { workspace: workspaceState(), created: true, addedId: created?.id ?? null }
+    } catch (error) {
+      throw new StudioError(`Cannot add workspace "${requested}": ${error instanceof Error ? error.message : String(error)}`, 400, 'workspace-add-failed')
+    }
+  }
+
+  async function deleteWorkspace(payload) {
+    const id = typeof payload?.id === 'string' ? payload.id.trim() : ''
+    if (id === '' || id.length > 200) {
+      throw new StudioError('A non-empty workspace id is required', 400, 'bad-workspace-id')
+    }
+    const registry = workspaceRegistryService()
+    if (registry === undefined || typeof registry.delete !== 'function') {
+      throw new StudioError('The Workspace registry is unavailable in this profile', 503, 'workspace-service-unavailable')
+    }
+    let deleted
+    try {
+      deleted = await registry.delete(id)
+    } catch (error) {
+      throw new StudioError(`Cannot remove workspace "${id}": ${error instanceof Error ? error.message : String(error)}`, 400, 'workspace-delete-failed')
+    }
+    if (deleted !== true) {
+      throw new StudioError(`Unknown workspace: "${id}"`, 404, 'unknown-workspace')
+    }
+    const clearedDefault = defaultWorkspaceId === id
+    if (clearedDefault) {
+      defaultWorkspaceId = null
+      try {
+        await persistDefaultWorkspaceQueued(null)
+      } catch (error) {
+        // The registration is already gone, so the in-memory choice is cleared
+        // and workspaceState() hides a stale id after a restart as well.
+        logger.warn?.(`session-studio: workspace was removed but the default selection could not be cleared: ${String(error)}`)
+      }
+    }
+    return { workspace: workspaceState(), removedId: id, clearedDefault }
   }
 
   async function savePersona(payload) {
@@ -574,6 +732,7 @@ export function apply(ctx) {
       permission: readPermissionState(),
       team: readTeamState(),
       thinking: readThinkingState(),
+      workspace: workspaceState(),
       persona: personaState(),
       generatedAt: Date.now(),
     }
@@ -797,6 +956,14 @@ export function apply(ctx) {
         return saveTeam(payload)
       case 'save-thinking':
         return saveThinking(payload)
+      case 'workspaces':
+        return workspaceState()
+      case 'save-default-workspace':
+        return saveDefaultWorkspace(payload)
+      case 'add-workspace':
+        return addWorkspace(payload)
+      case 'delete-workspace':
+        return deleteWorkspace(payload)
       case 'apply': {
         // Opening the studio asks for a non-destructive fill of blank sessions
         // that have no recorded choice yet. Only explicit default saves force a
