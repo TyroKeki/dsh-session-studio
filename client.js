@@ -401,14 +401,21 @@ window.__ModuleLoader__.load({
     /* default workspace routing                                           */
     /* ------------------------------------------------------------------ */
 
-    const workspaceRouting = { defaultId: null }
+    const workspaceRouting = { defaultId: null, revision: 0 }
     const WORKSPACE_ROUTING_KEY = Symbol.for('session-studio.workspace-routing')
+    const WORKSPACE_HYDRATION_RETRY_MS = [200, 400, 800, 1600, 3200]
 
     function syncWorkspaceRouting(state) {
-      if (state === null || state === undefined || typeof state !== 'object') return
+      if (state === null || state === undefined || typeof state !== 'object') return false
+      // "Unavailable" means the Host's registry has not finished starting (or
+      // is absent), not that the user's saved default was cleared. Keep the
+      // last known value and let hydration retry instead of overwriting it.
+      if (state.available !== true) return false
       workspaceRouting.defaultId = typeof state.defaultWorkspaceId === 'string' && state.defaultWorkspaceId !== ''
         ? state.defaultWorkspaceId
         : null
+      workspaceRouting.revision += 1
+      return true
     }
 
     /**
@@ -423,6 +430,7 @@ window.__ModuleLoader__.load({
       let observed = null
       let activeRecord = null
       let timer
+      let hydrationRetry
       const controller = {
         resolve() {
           const id = workspaceRouting.defaultId
@@ -494,14 +502,39 @@ window.__ModuleLoader__.load({
       // uiWorkspace is created asynchronously after early client plugins are
       // applied, so keep looking for its first (or HMR-replaced) instance.
       timer = setInterval(ensure, 250)
-      void studioRequest('workspaces', {}).then((state) => {
-        if (!disposed) syncWorkspaceRouting(state)
-      }).catch((error) => {
-        console.warn('[session-studio] could not read the default workspace:', errorText(error))
-      })
+      const hydrate = (attempt = 0) => {
+        const startedAtRevision = workspaceRouting.revision
+        void studioRequest('workspaces', {}).then((state) => {
+          if (disposed || workspaceRouting.revision !== startedAtRevision) return
+          if (syncWorkspaceRouting(state)) return
+          scheduleHydrationRetry(attempt, startedAtRevision, new Error('Workspace registry is unavailable'))
+        }).catch((error) => {
+          scheduleHydrationRetry(attempt, startedAtRevision, error)
+        })
+      }
+      const scheduleHydrationRetry = (attempt, startedAtRevision, error) => {
+        if (disposed) return
+        // A catalog load or save may have supplied a valid state already.
+        if (workspaceRouting.revision !== startedAtRevision) return
+        const delay = WORKSPACE_HYDRATION_RETRY_MS[attempt]
+        if (delay === undefined) {
+          console.warn('[session-studio] could not read the default workspace:', errorText(error))
+          return
+        }
+        // Host and Client plugins can start in either order, and the Host's
+        // workspace registry can lag Connection. A cold-start 404 or an
+        // unavailable snapshot must not leave New session on stock routing
+        // for the rest of this page's lifetime just because the first read
+        // was too early.
+        hydrationRetry = setTimeout(() => {
+          if (!disposed) hydrate(attempt + 1)
+        }, delay)
+      }
+      hydrate()
       return () => {
         disposed = true
         clearInterval(timer)
+        if (hydrationRetry !== undefined) clearTimeout(hydrationRetry)
         if (activeRecord !== null && activeRecord.controller === controller) activeRecord.controller = null
       }
     }

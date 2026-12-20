@@ -10,7 +10,7 @@ const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
  * Load the real self-contained browser half with a tiny React stand-in. The
  * factory body only defines components; applying it wires services and slots.
  */
-function loadClient({ workspaceState, fetchError = false }) {
+function loadClient({ workspaceState, fetchError = false, transientFailures = 0, unavailableResponses = 0 }) {
   let definition
   class Component {}
   const react = {
@@ -23,13 +23,24 @@ function loadClient({ workspaceState, fetchError = false }) {
     useState(value) { return [value, () => {}] },
   }
   const fetchCalls = []
+  let failedRequests = 0
+  let unavailableLeft = unavailableResponses
   const fetch = async (url, init) => {
     fetchCalls.push({ url, init })
-    if (fetchError) throw new Error('offline')
+    if (fetchError || failedRequests < transientFailures) {
+      failedRequests += 1
+      throw new Error('offline')
+    }
     return {
       ok: true,
       status: 200,
-      json: async () => ({ ok: true, value: typeof workspaceState === 'function' ? workspaceState() : workspaceState }),
+      json: async () => {
+        if (unavailableLeft > 0) {
+          unavailableLeft -= 1
+          return { ok: true, value: { available: false, items: [], defaultWorkspaceId: null } }
+        }
+        return { ok: true, value: typeof workspaceState === 'function' ? workspaceState() : workspaceState }
+      },
     }
   }
   const sandbox = {
@@ -181,6 +192,24 @@ test('routing waits for a late uiWorkspace and stops routing when disposed', asy
     mounted.dispose()
     assert.equal(service.startSession(), 'stock-result')
     assert.deepEqual(service.calls.at(-1).args, [], 'after disposal the original stock routing is back')
+  } finally {
+    mounted.dispose()
+  }
+})
+
+test('routing retries initial hydration after transient startup failures and unavailable snapshots', async () => {
+  const { api, fetchCalls } = loadClient({ workspaceState: stateWith('ws-b'), transientFailures: 1, unavailableResponses: 1 })
+  const service = makeService()
+  const mounted = mount({ api, service, liveItems: LIVE })
+  try {
+    await tick(20)
+    assert.equal(fetchCalls.length, 1, 'the first read fails during host startup')
+    service.startSession()
+    assert.deepEqual(service.calls.at(-1).args, [], 'stock routing stays in place until the saved default is known')
+    await tick(1000)
+    assert.equal(fetchCalls.length, 3, 'an HTTP failure and an unavailable registry snapshot are both retried with backoff')
+    service.startSession()
+    assert.equal(service.calls.at(-1).args[0], 'ws-b', 'the saved default is applied without opening the studio page')
   } finally {
     mounted.dispose()
   }

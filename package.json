@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-session-studio",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "New session defaults: default workspace, permission, model, reasoning and Agent Teams, plus global thinking language and one composer Persona mask button.",
   "license": "MIT",

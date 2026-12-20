@@ -28,6 +28,12 @@ import {
  * into live agents when the mask changes.
  */
 export const name = 'dsh-session-studio'
+// The HTTP routes live behind DSH's authenticated Connection service. Declare
+// that dependency so Cordis holds back apply() during a cold start until the
+// service exists; reading ctx.get('connection') once from an early apply()
+// raced startup and left the whole settings page on HTTP 404 until a manual
+// plugin reload.
+export const inject = ['connection']
 
 const API_PREFIX = '/api/session-studio'
 const BODY_LIMIT = 64 * 1024
@@ -113,6 +119,7 @@ export function apply(ctx) {
   let maskWriteChain = Promise.resolve()
   let defaultWorkspaceId = loadDefaultWorkspaceId()
   let workspaceWriteChain = Promise.resolve()
+  let workspaceOperationChain = Promise.resolve()
 
   /* ------------------------------------------------------------------ */
   /* persona masks: built-in defaults, user overrides, custom masks      */
@@ -373,6 +380,15 @@ export function apply(ctx) {
     await workspaceWriteChain
   }
 
+  function enqueueWorkspaceOperation(operation) {
+    // Validate, mutate the registry and update the saved default as one
+    // serialized operation. Without this, a concurrent save/delete could
+    // persist a default that the other request had already removed.
+    const result = workspaceOperationChain.catch(() => {}).then(operation)
+    workspaceOperationChain = result.catch(() => {})
+    return result
+  }
+
   function workspaceRegistryService() {
     const registry = ctx.get('workspaceRegistry')
     return registry !== undefined && registry !== null && typeof registry.list === 'function'
@@ -402,91 +418,97 @@ export function apply(ctx) {
     }
   }
 
-  async function saveDefaultWorkspace(payload) {
-    if (!Object.prototype.hasOwnProperty.call(payload ?? {}, 'id')) {
-      throw new StudioError('id is required: a workspace id, or null to follow DSH', 400, 'bad-default-workspace')
-    }
-    const requested = payload.id
-    let next = null
-    if (requested !== null) {
-      if (typeof requested !== 'string' || requested.trim() === '' || requested.length > 200) {
-        throw new StudioError('The default workspace id must be a non-empty string or null', 400, 'bad-default-workspace')
+  function saveDefaultWorkspace(payload) {
+    return enqueueWorkspaceOperation(async () => {
+      if (!Object.prototype.hasOwnProperty.call(payload ?? {}, 'id')) {
+        throw new StudioError('id is required: a workspace id, or null to follow DSH', 400, 'bad-default-workspace')
       }
-      const state = workspaceState()
-      if (!state.available) {
+      const requested = payload.id
+      let next = null
+      if (requested !== null) {
+        if (typeof requested !== 'string' || requested.trim() === '' || requested.length > 200) {
+          throw new StudioError('The default workspace id must be a non-empty string or null', 400, 'bad-default-workspace')
+        }
+        const state = workspaceState()
+        if (!state.available) {
+          throw new StudioError('The Workspace registry is unavailable in this profile', 503, 'workspace-service-unavailable')
+        }
+        if (!state.items.some((item) => item.id === requested)) {
+          throw new StudioError(`Unknown workspace: "${requested}"`, 404, 'unknown-workspace')
+        }
+        next = requested
+      }
+      await persistDefaultWorkspaceQueued(next)
+      defaultWorkspaceId = next
+      return { workspace: workspaceState() }
+    })
+  }
+
+  function addWorkspace(payload) {
+    return enqueueWorkspaceOperation(async () => {
+      if (typeof payload?.path !== 'string') {
+        throw new StudioError('path must be a string', 400, 'bad-workspace-path')
+      }
+      const requested = payload.path.trim()
+      if (requested === '' || requested.length > WORKSPACE_PATH_LIMIT || requested.includes('\0')) {
+        throw new StudioError(`Workspace path must be a non-empty absolute path of at most ${WORKSPACE_PATH_LIMIT} characters`, 400, 'bad-workspace-path')
+      }
+      if (!isAbsolute(requested)) {
+        throw new StudioError('Workspace path must be absolute and point to an existing directory on the Host', 400, 'bad-workspace-path')
+      }
+      const registry = workspaceRegistryService()
+      if (registry === undefined || typeof registry.create !== 'function') {
         throw new StudioError('The Workspace registry is unavailable in this profile', 503, 'workspace-service-unavailable')
       }
-      if (!state.items.some((item) => item.id === requested)) {
-        throw new StudioError(`Unknown workspace: "${requested}"`, 404, 'unknown-workspace')
-      }
-      next = requested
-    }
-    await persistDefaultWorkspaceQueued(next)
-    defaultWorkspaceId = next
-    return { workspace: workspaceState() }
-  }
-
-  async function addWorkspace(payload) {
-    if (typeof payload?.path !== 'string') {
-      throw new StudioError('path must be a string', 400, 'bad-workspace-path')
-    }
-    const requested = payload.path.trim()
-    if (requested === '' || requested.length > WORKSPACE_PATH_LIMIT || requested.includes('\0')) {
-      throw new StudioError(`Workspace path must be a non-empty absolute path of at most ${WORKSPACE_PATH_LIMIT} characters`, 400, 'bad-workspace-path')
-    }
-    if (!isAbsolute(requested)) {
-      throw new StudioError('Workspace path must be absolute and point to an existing directory on the Host', 400, 'bad-workspace-path')
-    }
-    const registry = workspaceRegistryService()
-    if (registry === undefined || typeof registry.create !== 'function') {
-      throw new StudioError('The Workspace registry is unavailable in this profile', 503, 'workspace-service-unavailable')
-    }
-    try {
-      // Only register an existing Host directory. The registry canonicalizes
-      // the path and reuses an existing record for the same directory.
-      const existing = typeof registry.resolveByPath === 'function'
-        ? await registry.resolveByPath(requested)
-        : undefined
-      if (existing !== undefined) {
-        return { workspace: workspaceState(), created: false, addedId: existing.id }
-      }
-      const created = await registry.create(requested)
-      return { workspace: workspaceState(), created: true, addedId: created?.id ?? null }
-    } catch (error) {
-      throw new StudioError(`Cannot add workspace "${requested}": ${error instanceof Error ? error.message : String(error)}`, 400, 'workspace-add-failed')
-    }
-  }
-
-  async function deleteWorkspace(payload) {
-    const id = typeof payload?.id === 'string' ? payload.id.trim() : ''
-    if (id === '' || id.length > 200) {
-      throw new StudioError('A non-empty workspace id is required', 400, 'bad-workspace-id')
-    }
-    const registry = workspaceRegistryService()
-    if (registry === undefined || typeof registry.delete !== 'function') {
-      throw new StudioError('The Workspace registry is unavailable in this profile', 503, 'workspace-service-unavailable')
-    }
-    let deleted
-    try {
-      deleted = await registry.delete(id)
-    } catch (error) {
-      throw new StudioError(`Cannot remove workspace "${id}": ${error instanceof Error ? error.message : String(error)}`, 400, 'workspace-delete-failed')
-    }
-    if (deleted !== true) {
-      throw new StudioError(`Unknown workspace: "${id}"`, 404, 'unknown-workspace')
-    }
-    const clearedDefault = defaultWorkspaceId === id
-    if (clearedDefault) {
-      defaultWorkspaceId = null
       try {
-        await persistDefaultWorkspaceQueued(null)
+        // Only register an existing Host directory. The registry canonicalizes
+        // the path and reuses an existing record for the same directory.
+        const existing = typeof registry.resolveByPath === 'function'
+          ? await registry.resolveByPath(requested)
+          : undefined
+        if (existing !== undefined) {
+          return { workspace: workspaceState(), created: false, addedId: existing.id }
+        }
+        const created = await registry.create(requested)
+        return { workspace: workspaceState(), created: true, addedId: created?.id ?? null }
       } catch (error) {
-        // The registration is already gone, so the in-memory choice is cleared
-        // and workspaceState() hides a stale id after a restart as well.
-        logger.warn?.(`session-studio: workspace was removed but the default selection could not be cleared: ${String(error)}`)
+        throw new StudioError(`Cannot add workspace "${requested}": ${error instanceof Error ? error.message : String(error)}`, 400, 'workspace-add-failed')
       }
-    }
-    return { workspace: workspaceState(), removedId: id, clearedDefault }
+    })
+  }
+
+  function deleteWorkspace(payload) {
+    return enqueueWorkspaceOperation(async () => {
+      const id = typeof payload?.id === 'string' ? payload.id.trim() : ''
+      if (id === '' || id.length > 200) {
+        throw new StudioError('A non-empty workspace id is required', 400, 'bad-workspace-id')
+      }
+      const registry = workspaceRegistryService()
+      if (registry === undefined || typeof registry.delete !== 'function') {
+        throw new StudioError('The Workspace registry is unavailable in this profile', 503, 'workspace-service-unavailable')
+      }
+      let deleted
+      try {
+        deleted = await registry.delete(id)
+      } catch (error) {
+        throw new StudioError(`Cannot remove workspace "${id}": ${error instanceof Error ? error.message : String(error)}`, 400, 'workspace-delete-failed')
+      }
+      if (deleted !== true) {
+        throw new StudioError(`Unknown workspace: "${id}"`, 404, 'unknown-workspace')
+      }
+      const clearedDefault = defaultWorkspaceId === id
+      if (clearedDefault) {
+        defaultWorkspaceId = null
+        try {
+          await persistDefaultWorkspaceQueued(null)
+        } catch (error) {
+          // The registration is already gone, so the in-memory choice is cleared
+          // and workspaceState() hides a stale id after a restart as well.
+          logger.warn?.(`session-studio: workspace was removed but the default selection could not be cleared: ${String(error)}`)
+        }
+      }
+      return { workspace: workspaceState(), removedId: id, clearedDefault }
+    })
   }
 
   async function savePersona(payload) {

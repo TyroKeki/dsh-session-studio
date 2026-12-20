@@ -142,7 +142,7 @@ dsh plugin --profile <profile> add https://github.com/TyroKeki/dsh-session-studi
 
 ### 本机开发目录
 
-开发机当前 `desktop` profile 已安装并启用 `@local/dsh-session-studio@1.1.0`（本地链接）；`dsh-thinking-lang` 与 `dsh-workspace-settings` 是可选插件，当前未安装，因此界面会对应显示“未检测到”或不提供相关增强。把本目录作为本地 bundle 安装：在 **插件 → 添加插件** 中填写本目录绝对路径，或由已授权的 `plugin_manager` 执行：
+开发机当前 `desktop` profile 已安装并启用 `@local/dsh-session-studio@1.1.1`（本地链接）；`dsh-thinking-lang` 与 `dsh-workspace-settings` 是可选插件，当前未安装，因此界面会对应显示“未检测到”或不提供相关增强。把本目录作为本地 bundle 安装：在 **插件 → 添加插件** 中填写本目录绝对路径，或由已授权的 `plugin_manager` 执行：
 
 ```text
 plugin_manager install_bundle target=<本目录绝对路径>
@@ -252,6 +252,13 @@ plugin_manager install_bundle target=<本目录绝对路径>
 - 回到插件页点击临时工作区的“移除”：行内出现确认，明确显示“仅移除登记、不删除文件夹/文件/会话记录”和“移除默认后改为跟随 DSH”；点“确认移除”后，行消失、下拉自动回到“跟随 DSH（不指定）”、插件 `workspace.json` 变为 `defaultWorkspaceId:null`，DSH 登记数恢复为 5；临时目录和 DSH 为测试创建的空白会话日志当时仍存在，随后人工清理了这些测试产物并把界面恢复为原来的会话。
 - **未单独实测**：原生“选择文件夹…”对话框未实际点击（通过路径输入框完成实时验证）；未重启整个 DSH 进程验证跨进程恢复（实时链路核对了界面状态、Host 返回与磁盘文件；非空默认值的启动读取与客户端水合由单元测试覆盖）；无效路径、重复添加、未知 id 等错误分支由 Host 单元测试覆盖，未在 UI 中逐一触发。默认工作区路由依赖的客户端内部方法边界见“兼容边界”。
 
+第六版（v1.1.1，冷启动与并发修复；2026-12-20，DSH 0.3.0-rc.2）：
+
+- **冷启动 404**：Host 之前在 `apply()` 中同步读取 `connection`，但该服务由 DSH 异步建立；冷启动时读到空值后提前返回，14 个路由以及人格提示词段、`agent/created` 监听器都不会安装，页面只剩“HTTP 404”，手动重载插件后才恢复。现在 `index.js` 导出 `inject = ['connection']`，由 Cordis 等依赖就绪后再应用插件；实测重新加载后插件页完整显示三张卡片。
+- **默认工作区水合重试**：客户端首次读取 `/workspaces` 遇到启动竞态、短暂断连或 Host 登记表尚未就绪（`available:false`）时，以 200/400/800/1600/3200 ms 退避重试；`available:false` 不再覆盖已知的有效默认。若这期间页面目录或保存操作已拿到更新状态，则忽略旧响应，避免覆盖刚保存的选择。
+- **工作区操作串行化**：Host 将默认选择、添加登记、移除登记放入同一操作队列，避免并发保存/移除时把已删除的工作区写回默认配置。
+- 自动化：`node --check index.js`、`node --check client.js` 通过；四组测试共 **34/34** 通过，其中新增 Host 依赖声明与并发串行回归、客户端瞬时失败及登记表未就绪后水合成功回归。整个 DSH 应用的二次冷启动未在本轮再次退出应用实测；依赖声明由 Cordis 语义与回归测试约束。
+
 **限制与未验证项**：
 
 - **历史记录与当前验证范围**：早期版本的记录提到 CUA 位图未取得（`WINDOW_CHANGED`）；本次 v1.1.0 已通过 CUA `getScreenshot()` 目视核对插件页与默认工作区卡片（深色主题、桌面宽度），并用无障碍树核对按钮/输入/确认文案。原生文件夹选择器、浅色主题、窄屏与移动端布局仍建议首次使用时目视确认。
@@ -288,8 +295,8 @@ node tests/workspace-routing.test.mjs
 | `THIRD-PARTY.md` | 大肥鱼人设的 MIT 许可与来源、其它复用说明 |
 | `tests/static.test.mjs` | 清单、元数据、词典、路由、单入口、纯提示词注入、安全约束等 14 项测试 |
 | `tests/persona-host.test.mjs` | Host 功能测试：目录/原文注入、新建与自动命名、编辑、删除、恢复默认、思考约定自动补全、校验、持久化重读（7 项） |
-| `tests/workspace-host.test.mjs` | 默认工作区 Host 测试：目录投影、持久化与校验、增加已有目录、重复添加幂等、删除保留数据并清理默认、服务不可用降级（6 项） |
-| `tests/workspace-routing.test.mjs` | 客户端路由测试：无参/指定目标分流、删除默认回退、离线默认、晚到 service、卸载与热重载（4 项） |
+| `tests/workspace-host.test.mjs` | 默认工作区 Host 测试：Connection 依赖声明、目录投影、持久化与校验、增加已有目录、重复添加幂等、删除保留数据并清理默认、并发保存/移除串行化、服务不可用降级（8 项） |
+| `tests/workspace-routing.test.mjs` | 客户端路由测试：无参/指定目标分流、删除默认回退、离线默认、晚到 service、卸载与热重载、瞬时失败及登记表未就绪后重试水合（5 项） |
 | `README.md` | 本文档 |
 
 ## 许可与致谢

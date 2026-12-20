@@ -3,7 +3,11 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { apply } from '../index.js'
+import { apply, inject as requiredServices } from '../index.js'
+
+test('host waits for its required Connection service before applying', () => {
+  assert.deepEqual(requiredServices, ['connection'])
+})
 
 /** A small Host mock with an in-memory Workspace registry and the REST routes. */
 function makeHarness({ storedDefault, withRegistry = true } = {}) {
@@ -216,6 +220,31 @@ test('removing workspaces keeps files, clears only a matching default, and rejec
     const missing = await h.call('delete-workspace', {})
     assert.equal(missing.status, 400)
     assert.equal(missing.body.error.code, 'bad-workspace-id')
+  } finally { h.restore() }
+})
+
+test('concurrent default selection and workspace removal stay serialized', async () => {
+  const h = makeHarness()
+  try {
+    const selecting = h.call('save-default-workspace', { id: 'ws-b' })
+    const removing = h.call('delete-workspace', { id: 'ws-b' })
+    const [selected, removed] = await Promise.all([selecting, removing])
+    for (const result of [selected, removed]) {
+      assert.ok(result.status === 200 || result.status === 404, `unexpected ${result.status}: ${JSON.stringify(result.body)}`)
+    }
+    assert.equal(removed.status, 200, 'the save must finish before the queued removal runs')
+    assert.equal(removed.body.value.clearedDefault, true)
+    assert.equal(h.workspaces.some((workspace) => workspace.id === 'ws-b'), false)
+    assert.equal(h.storedDefaultId(), null, 'a removed workspace must never remain as the persisted default')
+    assert.equal((await h.ok('workspaces')).defaultWorkspaceId, null)
+
+    const reverse = h.call('delete-workspace', { id: 'ws-a' })
+    const late = h.call('save-default-workspace', { id: 'ws-a' })
+    const [removedFirst, savedLate] = await Promise.all([reverse, late])
+    assert.equal(removedFirst.status, 200)
+    assert.equal(savedLate.status, 404)
+    assert.equal(savedLate.body.error.code, 'unknown-workspace')
+    assert.equal(h.storedDefaultId(), null)
   } finally { h.restore() }
 })
 
