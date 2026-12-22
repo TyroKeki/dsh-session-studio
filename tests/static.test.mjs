@@ -74,7 +74,7 @@ test('client and host dictionaries stay bilingual and complete', () => {
   const enKeys = keys(enBlock)
   assert.deepEqual([...zhKeys].sort(), [...enKeys].sort())
   assert.ok(zhKeys.length >= 70)
-  for (const required of ['panel', 'nav', 'title', 'permission', 'model', 'effort', 'team', 'thinkingLabel', 'maskButton', 'maskButtonActive', 'maskTitle', 'maskSubtitle', 'maskFooter', 'maskSaved', 'maskLoadError', 'footerNote', 'saveFailed']) {
+  for (const required of ['panel', 'nav', 'title', 'permission', 'model', 'effort', 'team', 'thinkingLabel', 'maskButton', 'maskButtonActive', 'maskTitle', 'maskSubtitle', 'maskFooter', 'maskSaved', 'maskLoadError', 'maskManagerTitle', 'maskManagerSub', 'maskListLabel', 'maskListBuiltin', 'maskListCustom', 'maskListEmpty', 'maskListCurrent', 'maskInUse', 'maskPromptUndo', 'maskPromptCancelNew', 'maskPromptUnsavedHint', 'maskPromptDeleteHintActive', 'maskDeletedActivePrompt', 'footerNote', 'saveFailed']) {
     assert.ok(zhKeys.includes(required), `missing key ${required}`)
   }
   for (const block of [zhBlock, enBlock]) {
@@ -219,18 +219,43 @@ test('persona masks are one composer button backed by our own prompt store', () 
   assert.doesNotMatch(host, /dsh-soul|\/api\/soul/, 'no dependency on dsh-soul')
 })
 
-test('persona prompts are viewed/edited/created in one dialog and injected as-is', () => {
+test('persona prompts are listed, viewed, edited, created and deleted in one manager dialog', () => {
   assert.match(client, /function PersonaPromptDialog\(/)
   assert.match(client, /studioRequest\('save-mask', payload\)/)
-  assert.match(client, /studioRequest\('delete-mask', \{ id: shown\.id \}\)/)
+  assert.match(client, /studioRequest\('delete-mask', \{ id: target\.id \}\)/)
   assert.match(client, /maskPromptPlaceholder/)
   assert.match(client, /maskPromptSaveNew/)
   assert.match(client, /className: 'ss-prompt-input'/)
   assert.match(client, /ss-prompt-dialog/)
   assert.match(client, /role:\s*'menuitem'/)
-  // One plain textarea is the whole editor: no name/icon/tag/suffix fields, no tabs or list manager.
+  // Master-detail manager: existing masks are listed on the left and one plain
+  // prompt textarea edits the selected mask on the right.
+  assert.match(client, /className: 'ss-prompt-dialog ss-prompt-dialog--manager'/)
+  assert.match(client, /role: 'listbox'/)
+  assert.match(client, /role: 'option'/)
+  assert.match(client, /role: 'group'/)
+  assert.match(client, /const editableOptions = options\.filter\(\(option\) => option\.id !== 'none'\)/)
+  assert.match(client, /onListKeyDown/)
+  assert.match(client, /\[data-mask-id=/)
+  assert.match(client, /const renderMaskItem = \(option\) =>/)
+  assert.match(client, /const startNew = \(\) =>/)
+  assert.match(client, /const discardChanges = \(\) =>/)
+  assert.match(client, /maskListBuiltin/)
+  assert.match(client, /maskListCustom/)
+  assert.match(client, /maskListEmpty/)
+  assert.match(client, /maskListCurrent/)
+  assert.match(client, /maskInUse/)
+  assert.match(client, /maskPromptUndo/)
+  assert.match(client, /maskPromptCancelNew/)
+  assert.match(client, /maskPromptUnsavedHint/)
+  assert.match(client, /maskPromptDeleteHintActive/)
+  assert.match(client, /maskDeletedActivePrompt/)
+  assert.match(client, /maskCustomLimit/)
+  assert.match(client, /maskManage: '管理人格面具…'/)
+  // No mask metadata editors, tabs or output suffix; a mask stays pure prompt text.
   assert.equal((client.match(/className: 'ss-prompt-input'/g) ?? []).length, 1)
-  assert.doesNotMatch(client, /suffix|输出后缀|maskField|maskTab|MaskManager|PersonaManager/i)
+  assert.equal((client.match(/className: 'ss-prompt-item'/g) ?? []).length, 0, 'list item class is built with a state suffix')
+  assert.doesNotMatch(client, /suffix|输出后缀|maskField|maskTab/i)
 
   const personas = read('personas.js')
   assert.match(personas, /export function derivePersonaName/)
@@ -257,8 +282,11 @@ test('persona prompts are viewed/edited/created in one dialog and injected as-is
   assert.doesNotMatch(host, /dsh-soul|\/api\/soul/)
 })
 
-test('README documents the simple prompt dialog and pure prompt injection', () => {
+test('README documents the persona manager and pure prompt injection', () => {
   assert.match(readme, /人格面具提示词/)
+  assert.match(readme, /人格面具管理/)
+  assert.match(readme, /已有面具/)
+  assert.match(readme, /查看.*修改.*删除|查看、修改或删除/)
   assert.match(readme, /提示词注入/)
   assert.match(readme, /不监听 `llm\/stream`|不监听.*llm\/stream/)
   assert.match(readme, /不在输出上拼接任何文字/)

@@ -57,7 +57,9 @@ window.__ModuleLoader__.load({
       maskOptAris: '天童爱丽丝',
       maskOptArisDesc: '从废墟里醒来的游戏脑勇者；把日常当任务、把老师当队友，天真直球，偶尔发动无厘头剧场的混沌脑洞。',
       maskOptArisTag: '无厘头勇者',
-      maskManage: '人格面具提示词…',
+      maskManage: '管理人格面具…',
+      maskManagerTitle: '人格面具管理',
+      maskManagerSub: '查看、修改或删除已有面具的提示词，也可以新建一个面具。',
       maskPromptTitle: '人格面具提示词',
       maskPromptEditHint: '这段文本就是注入模型思考与回复的提示词（含思考方式约定）。保存后，现有对话从下一步起生效。',
       maskPromptNew: '新建人格面具',
@@ -73,13 +75,30 @@ window.__ModuleLoader__.load({
       maskPromptConfirmDelete: '再点一次确认删除',
       maskPromptConfirmReset: '再点一次确认恢复默认',
       maskPromptCancel: '取消',
+      maskPromptUndo: '撤销修改',
+      maskPromptCancelNew: '取消新建',
+      maskPromptDirty: '有未保存的修改',
+      maskPromptUnsavedHint: '有未保存的修改：请先保存，或点「撤销修改／取消新建」后再切换面具。',
+      maskPromptDeleteHint: '删除后会从列表中移除，无法恢复。',
+      maskPromptDeleteHintActive: '这会删除正在使用的自定义面具，并切回「关闭人格面具（恢复原版）」。',
+      maskNewBadge: '新面具',
+      maskInUse: '使用中',
+      maskListLabel: '已有面具',
+      maskListBuiltin: '内置面具',
+      maskListCustom: '自定义面具',
+      maskListCustomCount: '{count} / {max}',
+      maskListEmpty: '还没有自定义面具，点上方「新建人格面具」开始。',
+      maskListCurrent: '当前使用：{name}',
+      maskListCurrentNone: '当前未启用（原版助手）',
+      maskCustomLimit: '自定义面具已达上限（{max} 个）',
       maskBuiltin: '内置',
       maskCustom: '自定义',
       maskModified: '已修改',
       maskSavedPrompt: '已保存「{name}」的提示词',
       maskSavedNew: '已新建并应用「{name}」',
       maskRestoredPrompt: '已恢复「{name}」的默认提示词',
-      maskDeletedPrompt: '已删除「{name}」，人格面具已关闭',
+      maskDeletedPrompt: '已删除「{name}」',
+      maskDeletedActivePrompt: '已删除「{name}」，人格面具已关闭（恢复原版）',
       maskSavePromptError: '保存失败：{message}',
       maskPromptRequired: '请填写人格面具提示词。',
       maskPromptResetHint: '恢复默认提示词会丢弃你的修改。',
@@ -206,7 +225,9 @@ window.__ModuleLoader__.load({
       maskOptAris: '天童爱丽丝 (Tendou Aris)',
       maskOptArisDesc: 'A game-brained hero awakened in the ruins: treats daily life as quests, counts you as her party, and is innocently blunt — with a chaotic Absurd Theater streak.',
       maskOptArisTag: 'Absurd hero',
-      maskManage: 'Persona prompt…',
+      maskManage: 'Manage personas…',
+      maskManagerTitle: 'Persona masks',
+      maskManagerSub: 'View, edit or delete the prompts of existing masks, or create a new one.',
       maskPromptTitle: 'Persona prompt',
       maskPromptEditHint: 'This text is injected into the model’s reasoning and replies (including the thinking contract). Saving takes effect from the next step.',
       maskPromptNew: 'New persona',
@@ -222,13 +243,30 @@ window.__ModuleLoader__.load({
       maskPromptConfirmDelete: 'Click again to confirm deletion',
       maskPromptConfirmReset: 'Click again to confirm reset',
       maskPromptCancel: 'Cancel',
+      maskPromptUndo: 'Discard changes',
+      maskPromptCancelNew: 'Cancel new',
+      maskPromptDirty: 'Unsaved changes',
+      maskPromptUnsavedHint: 'Unsaved changes: save them or use “Discard changes / Cancel new” before switching masks.',
+      maskPromptDeleteHint: 'This removes the mask from the list and cannot be undone.',
+      maskPromptDeleteHintActive: 'This deletes the custom mask in use and switches back to “Turn off persona mask (original assistant)”.',
+      maskNewBadge: 'New',
+      maskInUse: 'In use',
+      maskListLabel: 'Existing masks',
+      maskListBuiltin: 'Built-in',
+      maskListCustom: 'Custom',
+      maskListCustomCount: '{count} / {max}',
+      maskListEmpty: 'No custom masks yet. Use “New persona” above to create one.',
+      maskListCurrent: 'Currently active: {name}',
+      maskListCurrentNone: 'Currently off (original assistant)',
+      maskCustomLimit: 'Custom mask limit reached ({max})',
       maskBuiltin: 'Built-in',
       maskCustom: 'Custom',
       maskModified: 'Modified',
       maskSavedPrompt: 'Saved the prompt for “{name}”',
       maskSavedNew: 'Created and applied “{name}”',
       maskRestoredPrompt: 'Restored the default prompt for “{name}”',
-      maskDeletedPrompt: 'Deleted “{name}” — persona mask is now off',
+      maskDeletedPrompt: 'Deleted “{name}”',
+      maskDeletedActivePrompt: 'Deleted “{name}” — persona mask is now off (original assistant restored)',
       maskSavePromptError: 'Could not save: {message}',
       maskPromptRequired: 'Enter a persona prompt.',
       maskPromptResetHint: 'Restoring the default prompt discards your edits.',
@@ -351,6 +389,27 @@ window.__ModuleLoader__.load({
       if (typeof error === 'string') return error
       if (typeof error.message === 'string' && error.message !== '') return error.message
       return String(error)
+    }
+
+    function normalizePromptText(value) {
+      return String(value ?? '').replace(/\r\n?/g, '\n').trim()
+    }
+
+    /** One-line preview of a prompt for the mask list and custom menu entries. */
+    function promptExcerpt(value, max = 64) {
+      const text = String(value ?? '')
+        .replace(/\r\n?/g, '\n')
+        .split('\n')
+        .map((line) => line
+          .replace(/^\s{0,3}#{1,6}\s+/, '')
+          .replace(/^[-*>]+\s*/, '')
+          .replace(/[`*_~]/g, '')
+          .trim())
+        .filter((line) => line !== '')
+        .join(' ')
+      const chars = Array.from(text)
+      if (chars.length <= max) return text
+      return `${chars.slice(0, Math.max(1, max - 1)).join('')}…`
     }
 
     function useLanguage(ctx) {
@@ -1065,26 +1124,63 @@ window.__ModuleLoader__.load({
 
     function PersonaPromptDialog({ t, persona, displayOf, onUpdate, onClose, showNotice }) {
       const current = persona?.current ?? { id: 'none', name: '', prompt: '', origin: 'builtin', customized: false }
-      const options = persona?.options ?? []
+      const options = Array.isArray(persona?.options) ? persona.options : []
       const limits = { prompt: 20000, customMasks: 50, ...(persona?.limits ?? {}) }
-      const [mode, setMode] = useState(current.id === 'none' ? 'new' : 'edit')
-      const [draft, setDraft] = useState(mode === 'new' ? '' : String(current.prompt ?? ''))
+      const maxCustom = limits.customMasks ?? 50
+      const editableOptions = options.filter((option) => option.id !== 'none')
+      const builtinOptions = editableOptions.filter((option) => option.origin !== 'custom')
+      const customOptions = editableOptions.filter((option) => option.origin === 'custom')
+      const canCreate = customOptions.length < maxCustom
+      // Open on the active mask; when nothing is active, show the last useful
+      // prompt instead of an empty "new" form: a custom mask first, then a built-in.
+      const initial = current.id !== 'none' && editableOptions.some((option) => option.id === current.id)
+        ? editableOptions.find((option) => option.id === current.id)
+        : (customOptions[0] ?? builtinOptions[0] ?? null)
+      const [mode, setMode] = useState(initial === null ? 'new' : 'edit')
+      const [selectedId, setSelectedId] = useState(initial?.id ?? null)
+      const [draft, setDraft] = useState(initial === null ? '' : String(initial.prompt ?? ''))
       const [busy, setBusy] = useState(null)
       const [error, setError] = useState('')
       const [confirming, setConfirming] = useState(null)
       const dialogRef = useRef(null)
       const textRef = useRef(null)
+      const listRef = useRef(null)
       const mountedRef = useRef(true)
       const busyRef = useRef(null)
       busyRef.current = busy
 
+      const selected = mode === 'edit'
+        ? (editableOptions.find((option) => option.id === selectedId) ?? null)
+        : null
+      const isNew = selected === null
+      const storedPrompt = isNew ? '' : normalizePromptText(selected.prompt)
+      const dirty = isNew ? String(draft).trim() !== '' : normalizePromptText(draft) !== storedPrompt
+      const dirtyRef = useRef(false)
+      dirtyRef.current = dirty
+      const isCustom = selected?.origin === 'custom'
+      const customized = selected?.customized === true
+      const isActive = selected !== null && current.id === selected.id
+      const canRemove = !isNew && (isCustom || customized)
+
       useEffect(() => () => { mountedRef.current = false }, [])
+
+      // If the selected mask disappears (or the list refreshes without it),
+      // land on a still-existing mask instead of editing a ghost entry.
+      useEffect(() => {
+        if (busyRef.current !== null || mode !== 'edit' || selected !== null) return
+        const fallback = editableOptions[0] ?? null
+        if (fallback === null) {
+          setMode('new'); setSelectedId(null); setDraft(''); setError(''); setConfirming(null)
+        } else {
+          setMode('edit'); setSelectedId(fallback.id); setDraft(String(fallback.prompt ?? '')); setError(''); setConfirming(null)
+        }
+      }, [mode, selected, options])
 
       useEffect(() => {
         const onKey = (event) => {
           if (event.key !== 'Escape') return
           event.preventDefault()
-          if (busyRef.current === null) onClose()
+          if (busyRef.current === null && !dirtyRef.current) onClose()
         }
         window.addEventListener('keydown', onKey)
         let frame
@@ -1099,28 +1195,60 @@ window.__ModuleLoader__.load({
         }
       }, [onClose])
 
-      const shown = options.find((option) => option.id === current.id) ?? current
-      const isNew = mode === 'new'
-      const isCustom = shown.origin === 'custom'
-      const customized = shown.customized === true
-      const maxCustom = limits.customMasks ?? 50
-      const canCreate = options.filter((option) => option.origin === 'custom').length < maxCustom
       const displayName = (option) => displayOf(option?.id ?? '').name ?? option?.name ?? ''
+      const displayEmoji = (option) => displayOf(option?.id ?? '').emoji ?? option?.emoji ?? '🎭'
+      const excerptOf = (option) => displayOf(option?.id ?? '').description || promptExcerpt(option?.prompt, 64)
       const focusPrompt = () => { try { requestAnimationFrame(() => { textRef.current?.focus({ preventScroll: true }) }) } catch { /* ignore */ } }
       const announce = (nextPersona) => {
         try { onUpdate(nextPersona) } catch { /* ignore */ }
         try { window.dispatchEvent(new CustomEvent('session-studio:persona-changed')) } catch { /* ignore */ }
       }
+      const focusItem = (id) => {
+        try {
+          requestAnimationFrame(() => {
+            try { listRef.current?.querySelector(`[data-mask-id="${id}"]`)?.focus({ preventScroll: true }) } catch { /* ignore */ }
+          })
+        } catch { /* ignore */ }
+      }
+
+      const selectMask = (id, keepFocusOnItem = false) => {
+        if (busyRef.current !== null || dirtyRef.current) return
+        const option = editableOptions.find((entry) => entry.id === id)
+        if (option === undefined) return
+        setMode('edit'); setSelectedId(option.id); setDraft(String(option.prompt ?? '')); setError(''); setConfirming(null)
+        if (keepFocusOnItem) focusItem(option.id)
+      }
       const startNew = () => {
-        if (busyRef.current !== null) return
-        setMode('new'); setDraft(''); setError(''); setConfirming(null); focusPrompt()
+        if (busyRef.current !== null || dirtyRef.current || !canCreate) return
+        setMode('new'); setSelectedId(null); setDraft(''); setError(''); setConfirming(null); focusPrompt()
       }
-      const backToCurrent = () => {
+      const discardChanges = () => {
         if (busyRef.current !== null) return
-        const cur = options.find((option) => option.id === current.id)
-        if (cur === undefined) return
-        setMode('edit'); setDraft(String(cur.prompt ?? '')); setError(''); setConfirming(null); focusPrompt()
+        if (isNew) {
+          const target = (current.id !== 'none' ? editableOptions.find((option) => option.id === current.id) : undefined)
+            ?? editableOptions[0]
+            ?? null
+          if (target === null) { setDraft(''); setError(''); setConfirming(null); return }
+          setMode('edit'); setSelectedId(target.id); setDraft(String(target.prompt ?? '')); setError(''); setConfirming(null)
+        } else if (selected !== null) {
+          setDraft(String(selected.prompt ?? '')); setError(''); setConfirming(null)
+        }
       }
+      const onListKeyDown = (event) => {
+        if (busyRef.current !== null || dirtyRef.current) return
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+        const ids = editableOptions.map((option) => option.id)
+        if (ids.length === 0) return
+        event.preventDefault()
+        const index = ids.indexOf(selectedId)
+        let next
+        if (event.key === 'Home') next = 0
+        else if (event.key === 'End') next = ids.length - 1
+        else if (event.key === 'ArrowDown') next = index < 0 ? 0 : (index + 1) % ids.length
+        else next = index < 0 ? ids.length - 1 : (index - 1 + ids.length) % ids.length
+        selectMask(ids[next], true)
+      }
+
       const save = async () => {
         if (busyRef.current !== null) return
         if (draft.trim() === '') { setError(t('maskPromptRequired')); return }
@@ -1130,14 +1258,15 @@ window.__ModuleLoader__.load({
         }
         setBusy('save'); setError(''); setConfirming(null)
         try {
-          const payload = isNew ? { prompt: draft, apply: true } : { id: shown.id, prompt: draft, apply: false }
+          const payload = isNew ? { prompt: draft, apply: true } : { id: selected.id, prompt: draft, apply: false }
           const result = await studioRequest('save-mask', payload)
           if (!mountedRef.current) return
           announce(result.persona)
           const saved = result.persona?.options?.find((option) => option.id === result.savedId)
-          setMode('edit')
-          setDraft(String(saved?.prompt ?? draft.trim()))
-          const name = displayName(saved)
+          if (saved !== undefined) {
+            setMode('edit'); setSelectedId(saved.id); setDraft(String(saved.prompt ?? draft.trim()))
+          }
+          const name = (saved !== undefined ? displayName(saved) : displayOf(result.savedId).name) || t('maskCustom')
           const failed = Number.isFinite(result?.failed) ? Math.max(0, result.failed) : 0
           if (failed > 0) showNotice(t('maskPartial', { count: failed }), 'warn')
           else if (isNew) showNotice(t('maskSavedNew', { name }), 'ok')
@@ -1148,25 +1277,30 @@ window.__ModuleLoader__.load({
           if (mountedRef.current) setBusy(null)
         }
       }
+
       const removeOrReset = async () => {
-        if (busyRef.current !== null || isNew) return
-        const action = isCustom ? 'delete' : 'reset'
+        if (busyRef.current !== null || selected === null) return
+        const target = selected
+        const action = target.origin === 'custom' ? 'delete' : 'reset'
         if (confirming !== action) { setConfirming(action); return }
         setBusy(action); setError(''); setConfirming(null)
         try {
-          const result = await studioRequest('delete-mask', { id: shown.id })
+          const result = await studioRequest('delete-mask', { id: target.id })
           if (!mountedRef.current) return
           announce(result.persona)
-          const name = displayName(shown)
+          const name = displayName(target)
           if (action === 'reset') {
-            const restored = result.persona?.options?.find((option) => option.id === shown.id)
-            setMode('edit'); setDraft(String(restored?.prompt ?? ''))
+            const restored = result.persona?.options?.find((option) => option.id === target.id)
+            setMode('edit'); setSelectedId(target.id); setDraft(String(restored?.prompt ?? ''))
             showNotice(t('maskRestoredPrompt', { name }), 'ok')
           } else {
-            const cur = result.persona?.current
-            if (cur !== undefined && cur.id !== 'none') { setMode('edit'); setDraft(String(cur.prompt ?? '')) }
-            else { setMode('new'); setDraft('') }
-            showNotice(t('maskDeletedPrompt', { name }), 'ok')
+            const remaining = (result.persona?.options ?? options).filter((option) => option.id !== 'none')
+            const previousIndex = editableOptions.findIndex((option) => option.id === target.id)
+            const next = remaining[Math.min(Math.max(previousIndex, 0), remaining.length - 1)]
+            if (next === undefined) { setMode('new'); setSelectedId(null); setDraft('') }
+            else { setMode('edit'); setSelectedId(next.id); setDraft(String(next.prompt ?? '')) }
+            const activeDeleted = result.persona?.current?.id === 'none' && result.applied === true
+            showNotice(activeDeleted ? t('maskDeletedActivePrompt', { name }) : t('maskDeletedPrompt', { name }), 'ok')
           }
         } catch (err) {
           if (mountedRef.current) setError(t('maskSavePromptError', { message: errorText(err) }))
@@ -1180,17 +1314,96 @@ window.__ModuleLoader__.load({
         type: 'button',
         className: 'ss-prompt-close',
         'aria-label': t('maskPromptClose'),
-        title: t('maskPromptClose'),
-        disabled: busy !== null,
+        title: dirty ? t('maskPromptUnsavedHint') : t('maskPromptClose'),
+        disabled: busy !== null || dirty,
         onClick: onClose,
       }, h(Glyph, { name: 'close', size: 15 }))
 
-      const meta = isNew
-        ? null
-        : h('div', { key: 'meta', className: 'ss-prompt-meta' }, [
-          h('span', { key: 'name', className: 'ss-prompt-mask' }, displayName(shown)),
-          h('span', { key: 'badge', className: 'ss-prompt-badge' }, isCustom ? t('maskCustom') : (customized ? t('maskModified') : t('maskBuiltin'))),
+      const renderMaskItem = (option) => {
+        const itemSelected = mode === 'edit' && selectedId === option.id
+        const itemCurrent = current.id === option.id
+        const info = displayOf(option.id)
+        const name = info.name ?? option.name ?? ''
+        const excerpt = excerptOf(option)
+        return h('button', {
+          key: `mask-${option.id}`,
+          type: 'button',
+          role: 'option',
+          'aria-selected': itemSelected,
+          'aria-current': itemCurrent ? 'true' : undefined,
+          'data-mask-id': option.id,
+          className: `ss-prompt-item${itemSelected ? ' is-selected' : ''}${itemCurrent ? ' is-current' : ''}`,
+          disabled: busy !== null || dirty,
+          title: dirty ? t('maskPromptUnsavedHint') : name,
+          onClick: () => selectMask(option.id),
+        }, [
+          h('span', { key: 'avatar', className: 'ss-prompt-item-avatar', 'aria-hidden': 'true' }, displayEmoji(option)),
+          h('span', { key: 'text', className: 'ss-prompt-item-text' }, [
+            h('span', { key: 'top', className: 'ss-prompt-item-top' }, [
+              h('span', { key: 'name', className: 'ss-prompt-item-name' }, name),
+              itemCurrent ? h('span', { key: 'active', className: 'ss-prompt-badge is-current' }, t('maskInUse')) : null,
+              option.origin === 'custom' ? null : (option.customized === true ? h('span', { key: 'modified', className: 'ss-prompt-badge' }, t('maskModified')) : null),
+            ]),
+            excerpt !== '' ? h('span', { key: 'desc', className: 'ss-prompt-item-desc' }, excerpt) : null,
+          ]),
         ])
+      }
+
+      const renderGroup = (key, label, items, emptyText) => h('div', {
+        key: `group-${key}`,
+        className: 'ss-prompt-group',
+        role: 'group',
+        'aria-label': label,
+      }, [
+        h('div', { key: 'label', className: 'ss-prompt-group-title' }, [
+          h('span', { key: 'name' }, label),
+          key === 'custom' ? h('span', { key: 'count', className: 'ss-prompt-group-count' }, t('maskListCustomCount', { count: customOptions.length, max: maxCustom })) : null,
+        ]),
+        ...items,
+        emptyText !== null ? h('div', { key: 'empty', className: 'ss-prompt-empty' }, emptyText) : null,
+      ])
+
+      const sidebar = h('aside', { key: 'sidebar', className: 'ss-prompt-sidebar' }, [
+        h('div', { key: 'side-head', className: 'ss-prompt-sidebar-head' }, [
+          h('div', { key: 'label', className: 'ss-prompt-sidebar-title' }, t('maskListLabel')),
+          h('button', {
+            key: 'new',
+            type: 'button',
+            className: 'ss-btn ss-btn--small ss-mask-primary',
+            disabled: busy !== null || dirty || !canCreate,
+            title: !canCreate ? t('maskCustomLimit', { max: maxCustom }) : (dirty ? t('maskPromptUnsavedHint') : t('maskPromptCreate')),
+            onClick: startNew,
+          }, [h(Glyph, { key: 'icon', name: 'plus', size: 13 }), h('span', { key: 'label' }, t('maskPromptCreate'))]),
+        ]),
+        h('div', {
+          key: 'list',
+          ref: listRef,
+          className: 'ss-prompt-list',
+          role: 'listbox',
+          'aria-label': t('maskListLabel'),
+          onKeyDown: onListKeyDown,
+        }, [
+          renderGroup('builtin', t('maskListBuiltin'), builtinOptions.map(renderMaskItem), null),
+          renderGroup('custom', t('maskListCustom'), customOptions.map(renderMaskItem), customOptions.length === 0 && canCreate ? t('maskListEmpty') : null),
+        ]),
+        h('div', { key: 'current', className: 'ss-prompt-current' },
+          current.id === 'none' ? t('maskListCurrentNone') : t('maskListCurrent', { name: displayName(current) })),
+      ])
+
+      const badge = isNew
+        ? t('maskNewBadge')
+        : isCustom ? t('maskCustom') : (customized ? t('maskModified') : t('maskBuiltin'))
+      const editorHead = h('div', { key: 'editor-head', className: 'ss-prompt-editor-head' }, [
+        h('div', { key: 'titles', className: 'ss-prompt-editor-titles' }, [
+          h('div', { key: 'title', className: 'ss-prompt-editor-title' }, isNew ? t('maskPromptNew') : displayName(selected)),
+          h('div', { key: 'sub', className: 'ss-prompt-sub' }, isNew ? t('maskPromptNewHint') : t('maskPromptEditHint')),
+        ]),
+        h('div', { key: 'badges', className: 'ss-prompt-badges' }, [
+          h('span', { key: 'origin', className: 'ss-prompt-badge' }, badge),
+          !isNew && isActive ? h('span', { key: 'active', className: 'ss-prompt-badge is-current' }, t('maskInUse')) : null,
+          dirty ? h('span', { key: 'dirty', className: 'ss-prompt-dirty', role: 'status' }, t('maskPromptDirty')) : null,
+        ]),
+      ])
 
       const field = h('div', { key: 'prompt', className: 'ss-prompt-field' }, [
         h('textarea', {
@@ -1210,6 +1423,11 @@ window.__ModuleLoader__.load({
           t('maskCounter', { count: Array.from(String(draft)).length, max: limits.prompt })),
       ])
 
+      const notes = []
+      if (dirty) notes.push(t('maskPromptUnsavedHint'))
+      if (confirming === 'reset') notes.push(t('maskPromptResetHint'))
+      if (confirming === 'delete') notes.push(isActive ? t('maskPromptDeleteHintActive') : t('maskPromptDeleteHint'))
+
       const actions = h('div', { key: 'actions', className: 'ss-prompt-actions' }, [
         h('button', {
           key: 'save',
@@ -1221,27 +1439,22 @@ window.__ModuleLoader__.load({
           busy === 'save' ? h(Spinner, { key: 'spinner', size: 12 }) : null,
           h('span', { key: 'label' }, isNew ? t('maskPromptSaveNew') : t('maskPromptSave')),
         ]),
-        isNew
-          ? (current.id !== 'none'
-            ? h('button', { key: 'back', type: 'button', className: 'ss-btn', disabled: busy !== null, onClick: backToCurrent }, t('maskPromptBack'))
-            : null)
-          : h('button', {
-            key: 'new',
-            type: 'button',
-            className: 'ss-btn',
-            disabled: busy !== null || !canCreate,
-            title: canCreate ? t('maskPromptCreate') : t('maskSavePromptError', { message: `at most ${maxCustom} custom masks` }),
-            onClick: startNew,
-          }, [h(Glyph, { key: 'icon', name: 'plus', size: 13 }), h('span', { key: 'label' }, t('maskPromptCreate'))]),
+        dirty ? h('button', {
+          key: 'discard',
+          type: 'button',
+          className: 'ss-btn',
+          disabled: busy !== null,
+          onClick: discardChanges,
+        }, isNew ? t('maskPromptCancelNew') : t('maskPromptUndo')) : null,
         h('span', { key: 'spacer', className: 'ss-prompt-spacer' }),
-        !isNew && confirming !== null ? h('button', {
+        confirming !== null ? h('button', {
           key: 'cancel-confirm',
           type: 'button',
           className: 'ss-btn',
           disabled: busy !== null,
           onClick: () => setConfirming(null),
         }, t('maskPromptCancel')) : null,
-        !isNew && (isCustom || customized) ? h('button', {
+        canRemove ? h('button', {
           key: 'remove',
           type: 'button',
           className: `ss-btn${isCustom ? ' ss-btn--danger' : ''}`,
@@ -1257,29 +1470,33 @@ window.__ModuleLoader__.load({
       return h('div', {
         className: 'ss-prompt-backdrop',
         onMouseDown: (event) => {
-          if (event.target === event.currentTarget && busyRef.current === null) onClose()
+          if (event.target === event.currentTarget && busyRef.current === null && !dirtyRef.current) onClose()
         },
       },
       h('div', {
         ref: dialogRef,
-        className: 'ss-prompt-dialog',
+        className: 'ss-prompt-dialog ss-prompt-dialog--manager',
         role: 'dialog',
         'aria-modal': 'true',
-        'aria-label': t('maskPromptTitle'),
+        'aria-label': t('maskManagerTitle'),
         tabIndex: -1,
       }, [
         h('header', { key: 'head', className: 'ss-prompt-head' }, [
           h('div', { key: 'titles', className: 'ss-prompt-titles' }, [
-            h('div', { key: 'title', className: 'ss-prompt-title' }, isNew ? t('maskPromptNew') : t('maskPromptTitle')),
-            h('div', { key: 'sub', className: 'ss-prompt-sub' }, isNew ? t('maskPromptNewHint') : t('maskPromptEditHint')),
-            meta,
+            h('div', { key: 'title', className: 'ss-prompt-title' }, t('maskManagerTitle')),
+            h('div', { key: 'sub', className: 'ss-prompt-sub' }, t('maskManagerSub')),
           ]),
           closeButton,
         ]),
-        h('div', { key: 'body', className: 'ss-prompt-body' }, [
-          field,
-          error !== '' ? h('div', { key: 'error', className: 'ss-prompt-error', role: 'alert' }, error) : null,
-          confirming === 'reset' ? h('p', { key: 'reset-hint', className: 'ss-prompt-note' }, t('maskPromptResetHint')) : null,
+        h('div', { key: 'body', className: 'ss-prompt-body ss-prompt-body--manager' }, [
+          sidebar,
+          h('section', { key: 'editor', className: 'ss-prompt-editor' }, [
+            editorHead,
+            field,
+            error !== '' ? h('div', { key: 'error', className: 'ss-prompt-error', role: 'alert' }, error) : null,
+            notes.length > 0 ? h('div', { key: 'hints', className: 'ss-prompt-hints' },
+              notes.map((note, index) => h('p', { key: `hint-${index}`, className: 'ss-prompt-note' }, note))) : null,
+          ]),
         ]),
         h('div', { key: 'foot', className: 'ss-prompt-foot' }, [actions]),
       ]))
@@ -1446,14 +1663,23 @@ window.__ModuleLoader__.load({
 
       // Display wording is owned by this client so labels follow the UI
       // language for the untouched built-in masks. Edited built-ins and custom
-      // masks show the names/descriptions stored by the Host.
+      // masks show the names/descriptions stored by the Host; custom masks
+      // without a description fall back to a short, readable prompt excerpt.
       const maskDisplay = (id) => {
         const stored = state.persona?.options?.find((option) => option.id === id) ?? (state.persona?.current?.id === id ? state.persona.current : undefined)
         if (id === 'none') return { name: t('maskOptNone'), emoji: '↺', tag: '', description: t('maskOptNoneDesc') }
         if (id === 'dafeiyu' && stored?.customized !== true) return { name: t('maskOptFish'), emoji: '🐟', tag: t('maskOptFishTag'), description: t('maskOptFishDesc') }
         if (id === 'catgirl' && stored?.customized !== true) return { name: t('maskOptCat'), emoji: '🐱', tag: t('maskOptCatTag'), description: t('maskOptCatDesc') }
         if (id === 'aris' && stored?.customized !== true) return { name: t('maskOptAris'), emoji: '🎮', tag: t('maskOptArisTag'), description: t('maskOptArisDesc') }
-        if (stored !== undefined) return { name: stored.name, emoji: stored.emoji || '🎭', tag: stored.tag || '', description: stored.description || '' }
+        if (stored !== undefined) {
+          const isCustom = stored.origin === 'custom'
+          return {
+            name: stored.name,
+            emoji: stored.emoji || '🎭',
+            tag: stored.tag || (isCustom ? t('maskCustom') : ''),
+            description: stored.description || (isCustom ? promptExcerpt(stored.prompt, 72) : ''),
+          }
+        }
         return {}
       }
 
@@ -1593,7 +1819,7 @@ window.__ModuleLoader__.load({
             className: 'ss-prompt-dialog ss-prompt-dialog--state',
             role: 'dialog',
             'aria-modal': 'true',
-            'aria-label': t('maskPromptTitle'),
+            'aria-label': t('maskManagerTitle'),
             tabIndex: -1,
           }, [
             h('header', { key: 'head', className: 'ss-prompt-head' }, [
@@ -2331,7 +2557,7 @@ window.__ModuleLoader__.load({
 .ss-mask-manage:disabled{opacity:.6;cursor:default}
 .ss-btn.ss-mask-primary{color:var(--dsw-alias-bg-base);background:var(--dsw-alias-brand-primary);border-color:transparent}
 .ss-btn.ss-mask-primary:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 86%,var(--dsw-alias-bg-base))}
-.ss-mask-pop{position:fixed;z-index:2147483200;box-sizing:border-box;max-height:min(450px,calc(100vh - 24px));overflow:auto;padding:12px;border:.5px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-panel,0 12px 36px rgba(0,0,0,.3));font-size:13px;line-height:1.5}
+.ss-mask-pop{position:fixed;z-index:2147483200;box-sizing:border-box;max-height:min(620px,calc(100vh - 24px));overflow:auto;padding:12px;border:.5px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-panel,0 12px 36px rgba(0,0,0,.3));font-size:13px;line-height:1.5}
 .ss-mask-pop *{box-sizing:border-box}
 .ss-mask-head{padding:2px 4px 8px}
 .ss-mask-title{font-size:14px;font-weight:600;line-height:22px}
@@ -2393,10 +2619,51 @@ window.__ModuleLoader__.load({
 .ss-prompt-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .ss-prompt-spacer{flex:1}
 .ss-prompt-loading{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 18px 20px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.55}
+.ss-prompt-dialog--manager{width:min(920px,100%);height:min(680px,calc(100vh - 40px))}
+.ss-prompt-body--manager{display:flex;gap:16px;overflow:hidden;padding:4px 18px 0}
+.ss-prompt-sidebar{flex:0 0 274px;min-width:0;min-height:0;display:flex;flex-direction:column;padding-right:14px;border-right:1px solid var(--dsw-alias-border-l1)}
+.ss-prompt-sidebar-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ss-prompt-sidebar-title{font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary);letter-spacing:.01em}
+.ss-prompt-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:0 2px 4px 0;scrollbar-gutter:stable}
+.ss-prompt-group{display:flex;flex-direction:column;gap:2px}
+.ss-prompt-group + .ss-prompt-group{margin-top:4px}
+.ss-prompt-group-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 6px 3px;color:var(--dsw-alias-label-secondary);font-size:10.5px;font-weight:600;line-height:1.4;letter-spacing:.03em}
+.ss-prompt-group-count{font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:0}
+.ss-prompt-item{width:100%;display:flex;align-items:flex-start;gap:8px;padding:8px 8px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;text-align:left;cursor:pointer}
+.ss-prompt-item:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,transparent)}
+.ss-prompt-item.is-selected{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-1));border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 30%,transparent)}
+.ss-prompt-item.is-current:not(.is-selected){border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,transparent)}
+.ss-prompt-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.ss-prompt-item:disabled{opacity:.55;cursor:default}
+.ss-prompt-item-avatar{flex:none;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;background:var(--dsw-alias-bg-layer-2);font-size:14px;line-height:1}
+.ss-prompt-item-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ss-prompt-item-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.ss-prompt-item-name{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:500;line-height:1.5}
+.ss-prompt-item-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.45}
+.ss-prompt-empty{padding:8px 8px 10px;color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:1.55}
+.ss-prompt-current{flex:none;margin-top:6px;padding-top:9px;border-top:1px dashed var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.ss-prompt-editor{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:auto;padding-right:2px}
+.ss-prompt-editor-head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:9px}
+.ss-prompt-editor-titles{min-width:0}
+.ss-prompt-editor-title{font-size:14px;font-weight:600;line-height:1.5}
+.ss-prompt-badges{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;padding-top:1px}
+.ss-prompt-badge.is-current{color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,var(--dsw-alias-bg-layer-1))}
+.ss-prompt-dirty{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,var(--dsw-alias-bg-layer-1));font-size:10.5px;line-height:1;font-weight:500;white-space:nowrap}
+.ss-prompt-dialog--manager .ss-prompt-field{flex:1;min-height:0}
+.ss-prompt-dialog--manager .ss-prompt-input{flex:1;min-height:170px;resize:none}
+.ss-prompt-hints{margin-top:2px}
+.ss-prompt-hints .ss-prompt-note + .ss-prompt-note{margin-top:3px}
 @media (max-width:640px){
   .ss-prompt-backdrop{padding:10px}
   .ss-prompt-head{padding:14px 14px 8px}
   .ss-prompt-body{padding:2px 14px 0}
+  .ss-prompt-body--manager{flex-direction:column;gap:10px;overflow:auto}
+  .ss-prompt-dialog--manager{height:calc(100vh - 20px)}
+  .ss-prompt-sidebar{flex:none;max-height:38vh;padding-right:0;padding-bottom:8px;border-right:0;border-bottom:1px solid var(--dsw-alias-border-l1)}
+  .ss-prompt-editor{flex:none;overflow:visible}
+  .ss-prompt-dialog--manager .ss-prompt-input{flex:none;min-height:220px;resize:vertical}
+  .ss-prompt-editor-head{flex-direction:column;gap:5px}
+  .ss-prompt-badges{justify-content:flex-start}
   .ss-prompt-foot{padding:10px 14px 12px}
   .ss-prompt-input{min-height:44vh}
 }
