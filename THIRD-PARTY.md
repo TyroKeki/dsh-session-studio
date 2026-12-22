@@ -42,3 +42,8 @@ SOFTWARE.
   per-workspace override; no code is copied.
 - `猫娘 · 小咪` (`CATGIRL_PROMPT`) is original text written for this plugin,
   released under the plugin's MIT license.
+- `天童爱丽丝` (`ARIS_PROMPT`) is original fan writing for this plugin, released
+  under the plugin's MIT license. It is a non-official portrayal based on
+  Blue Archive (© NEXON Games / Yostar) and community videos; no game assets,
+  scripts, or third-party fan text are copied, and it is not endorsed by or
+  affiliated with the rights holders.

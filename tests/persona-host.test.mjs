@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { apply } from '../index.js'
-import { CATGIRL_PROMPT, DAFEIYU_PROMPT, derivePersonaName, withThinkingPersona } from '../personas.js'
+import { ARIS_PROMPT, CATGIRL_PROMPT, DAFEIYU_PROMPT, derivePersonaName, withThinkingPersona } from '../personas.js'
 
 /** A small in-process DSH mock: REST routes, prompt sections, agents and events. */
 function makeHarness({ persona, maskStore, home } = {}) {
@@ -72,7 +72,7 @@ test('persona state exposes the stored prompt and the system section injects exa
   try {
     const state = (await h.ok('persona')).persona
     assert.equal(state.id, 'catgirl')
-    assert.deepEqual(state.options.map((option) => option.id), ['none', 'dafeiyu', 'catgirl'])
+    assert.deepEqual(state.options.map((option) => option.id), ['none', 'dafeiyu', 'catgirl', 'aris'])
     const cat = state.options.find((option) => option.id === 'catgirl')
     assert.equal(cat.prompt, CATGIRL_PROMPT)
     assert.equal(cat.origin, 'builtin')
@@ -81,6 +81,13 @@ test('persona state exposes the stored prompt and the system section injects exa
     assert.equal(cat.activePrompt, undefined)
     assert.equal(state.current.prompt, CATGIRL_PROMPT)
     assert.equal(state.limits.prompt, 20000)
+    const aris = state.options.find((option) => option.id === 'aris')
+    assert.equal(aris.name, '天童爱丽丝')
+    assert.equal(aris.emoji, '🎮')
+    assert.equal(aris.tag, '无厘头勇者')
+    assert.equal(aris.prompt, ARIS_PROMPT)
+    assert.equal(aris.origin, 'builtin')
+    assert.equal(aris.customized, false)
     const none = state.options.find((option) => option.id === 'none')
     assert.equal(none.prompt, '')
 
@@ -243,6 +250,12 @@ test('built-in prompts can be edited and restored; the shipped defaults stay int
     const dafeiyu = await h.ok('save-persona', { id: 'dafeiyu' })
     assert.equal(dafeiyu.persona.current.id, 'dafeiyu')
     assert.equal(h.sections[0].text(), DAFEIYU_PROMPT)
+    const aris = await h.ok('save-persona', { id: 'aris' })
+    assert.equal(aris.persona.current.id, 'aris')
+    assert.equal(aris.persona.current.name, '天童爱丽丝')
+    assert.equal(aris.persona.current.prompt, ARIS_PROMPT)
+    assert.equal(h.sections[0].text(), ARIS_PROMPT)
+    assert.match(h.injected.at(-1).content[0].text, /^\[人格面具已切换：天童爱丽丝\]/)
     const off = await h.ok('save-persona', { id: 'none' })
     assert.equal(off.persona.current.id, 'none')
     assert.equal(h.sections[0].text(), '')
@@ -266,12 +279,15 @@ test('editable prompts automatically carry the internal-thinking contract exactl
     assert.equal(again.persona.current.prompt.split('## 思考方式（内部推理）').length - 1, 1)
     assert.ok(again.persona.current.prompt.includes('补充一条。'))
 
-    // Both built-in prompts come with their own tailored thinking sections.
+    // All built-in prompts come with their own tailored thinking sections.
     assert.match(CATGIRL_PROMPT, /## 思考方式（内部推理）/)
     assert.match(CATGIRL_PROMPT, /聪明地动脑筋/)
     assert.match(DAFEIYU_PROMPT, /## 思考方式（内部推理）/)
+    assert.match(ARIS_PROMPT, /## 思考方式（内部推理）/)
+    assert.match(ARIS_PROMPT, /聪明地动脑筋/)
     assert.equal(withThinkingPersona(CATGIRL_PROMPT), CATGIRL_PROMPT)
     assert.equal(withThinkingPersona(DAFEIYU_PROMPT), DAFEIYU_PROMPT)
+    assert.equal(withThinkingPersona(ARIS_PROMPT), ARIS_PROMPT)
 
     // Editing a built-in also completes the stored override.
     const override = await h.ok('save-mask', { id: 'dafeiyu', prompt: '只在思考里也要保持这条鱼的性格。' })
@@ -319,7 +335,20 @@ test('prompt payloads and mask ids are validated', async () => {
 
     // Validation failures must not leave files behind or change the selection.
     assert.equal(fs.existsSync(path.join(h.storeDir, 'masks.json')), false)
-    assert.equal((await h.ok('persona')).persona.options.length, 3)
+    assert.equal((await h.ok('persona')).persona.options.length, 4)
     assert.equal(h.injected.length, 0)
   } finally { h.restore() }
+})
+
+test('the Aris mask carries her Blue Archive voice, Absurd Theater reflexes and accuracy/safety floor', () => {
+  assert.ok(Array.from(ARIS_PROMPT).length <= 20000)
+  assert.equal(ARIS_PROMPT.split('## 思考方式（内部推理）').length - 1, 1)
+  for (const marker of [
+    '天童爱丽丝', '邦邦咔邦', '光啊——！', '老师', '凯伊', '勇者', '经验值提升',
+    '无厘头剧场', '水就是可乐呀', '鸟头？！', '赢当', '我超，盒！', '我绝对不能笑',
+    '绝不人肉', '不编造工具结果', '先完成正事再玩梗', '不因扮演偷懒',
+  ]) {
+    assert.ok(ARIS_PROMPT.includes(marker), `ARIS_PROMPT should include ${marker}`)
+  }
+  assert.ok(ARIS_PROMPT.startsWith('# 人设：天童爱丽丝'))
 })

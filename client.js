@@ -54,6 +54,9 @@ window.__ModuleLoader__.load({
       maskOptCat: '猫娘 · 小咪',
       maskOptCatDesc: '黏人又可靠的猫娘搭档；固定身份与口癖，长对话连贯性优先。',
       maskOptCatTag: '连续性优先',
+      maskOptAris: '天童爱丽丝',
+      maskOptArisDesc: '从废墟里醒来的游戏脑勇者；把日常当任务、把老师当队友，天真直球，偶尔发动无厘头剧场的混沌脑洞。',
+      maskOptArisTag: '无厘头勇者',
       maskManage: '人格面具提示词…',
       maskPromptTitle: '人格面具提示词',
       maskPromptEditHint: '这段文本就是注入模型思考与回复的提示词（含思考方式约定）。保存后，现有对话从下一步起生效。',
@@ -200,6 +203,9 @@ window.__ModuleLoader__.load({
       maskOptCat: '猫娘 · 小咪 (Catgirl Mimi)',
       maskOptCatDesc: 'A clingy, reliable catgirl partner with fixed identity and verbal tics; continuity comes first in long chats.',
       maskOptCatTag: 'Continuity first',
+      maskOptAris: '天童爱丽丝 (Tendou Aris)',
+      maskOptArisDesc: 'A game-brained hero awakened in the ruins: treats daily life as quests, counts you as her party, and is innocently blunt — with a chaotic Absurd Theater streak.',
+      maskOptArisTag: 'Absurd hero',
       maskManage: 'Persona prompt…',
       maskPromptTitle: 'Persona prompt',
       maskPromptEditHint: 'This text is injected into the model’s reasoning and replies (including the thinking contract). Saving takes effect from the next step.',
@@ -1446,6 +1452,7 @@ window.__ModuleLoader__.load({
         if (id === 'none') return { name: t('maskOptNone'), emoji: '↺', tag: '', description: t('maskOptNoneDesc') }
         if (id === 'dafeiyu' && stored?.customized !== true) return { name: t('maskOptFish'), emoji: '🐟', tag: t('maskOptFishTag'), description: t('maskOptFishDesc') }
         if (id === 'catgirl' && stored?.customized !== true) return { name: t('maskOptCat'), emoji: '🐱', tag: t('maskOptCatTag'), description: t('maskOptCatDesc') }
+        if (id === 'aris' && stored?.customized !== true) return { name: t('maskOptAris'), emoji: '🎮', tag: t('maskOptArisTag'), description: t('maskOptArisDesc') }
         if (stored !== undefined) return { name: stored.name, emoji: stored.emoji || '🎭', tag: stored.tag || '', description: stored.description || '' }
         return {}
       }
